@@ -1,0 +1,75 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stt-models
+  namespace: meeting-plugin
+spec:
+  accessModes: ["ReadOnlyMany"]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stt-worker
+  namespace: meeting-plugin
+spec:
+  selector:
+    app: stt-worker
+  ports:
+    - port: 18090
+      targetPort: 18090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stt-worker
+  namespace: meeting-plugin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stt-worker
+  template:
+    metadata:
+      labels:
+        app: stt-worker
+    spec:
+      containers:
+        - name: stt-worker
+          image: meeting-plugin/stt:latest
+          ports:
+            - containerPort: 18090
+          env:
+            - name: MEETING_CONFIG
+              value: /app/config.yaml
+            - name: MEETING_LIVEKIT_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: meeting-secret
+                  key: livekit-api-secret
+          volumeMounts:
+            - name: config
+              mountPath: /app/config.yaml
+              subPath: config.yaml
+            - name: models
+              mountPath: /app/models
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 18090
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          # GPU 节点：取消下面 resources 的注释，并确保集群安装 nvidia device plugin
+          # resources:
+          #   limits:
+          #     nvidia.com/gpu: 1
+      volumes:
+        - name: config
+          configMap:
+            name: mcs-config
+        - name: models
+          persistentVolumeClaim:
+            claimName: stt-models

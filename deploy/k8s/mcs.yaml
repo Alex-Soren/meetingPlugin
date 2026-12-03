@@ -1,0 +1,117 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcs-config
+  namespace: meeting-plugin
+data:
+  config.yaml: |
+    database:
+      url: ""
+      url_sync: ""
+    redis:
+      url: redis://redis:6379/0
+    livekit:
+      api_key: devkey
+      api_secret: ""
+      nodes:
+        - name: livekit-0
+          api_url: http://livekit-0.livekit-headless:7880
+          ws_url: ws://livekit-0.livekit-headless:7880
+          metrics_url: http://livekit-0.livekit-headless:6789/metrics
+          capacity: {rooms: 200, participants: 1000, publishers: 500, tx_mbps: 2000, rx_mbps: 2000}
+        - name: livekit-1
+          api_url: http://livekit-1.livekit-headless:7880
+          ws_url: ws://livekit-1.livekit-headless:7880
+          metrics_url: http://livekit-1.livekit-headless:6789/metrics
+          capacity: {rooms: 200, participants: 1000, publishers: 500, tx_mbps: 2000, rx_mbps: 2000}
+    room:
+      num_digits: 6
+      empty_timeout: 300
+      sfu_strategy: concentrated
+      metrics_interval_sec: 10
+      auto_transfer_host: true
+      allow_join_before_host: true
+    stt:
+      engine: funasr
+      device: cuda:0
+      worker_url: http://stt-worker:18090
+      ollama_url: http://ollama:11434
+      summary_model: qwen2.5:3b
+    security:
+      jwt_secret: ""
+    timezone: Asia/Shanghai
+    env: prod
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcs
+  namespace: meeting-plugin
+spec:
+  selector:
+    app: mcs
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcs
+  namespace: meeting-plugin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcs
+  template:
+    metadata:
+      labels:
+        app: mcs
+    spec:
+      containers:
+        - name: mcs
+          image: meeting-plugin/mcs:latest
+          command:
+            - sh
+            - -c
+            - alembic -c meeting/db/alembic.ini upgrade head && uvicorn meeting.main:app --host 0.0.0.0 --port 8000
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MEETING_CONFIG
+              value: /app/config.yaml
+            - name: MEETING_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: meeting-secret
+                  key: database-url
+            - name: MEETING_DATABASE_URL_SYNC
+              valueFrom:
+                secretKeyRef:
+                  name: meeting-secret
+                  key: database-url-sync
+            - name: MEETING_LIVEKIT_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: meeting-secret
+                  key: livekit-api-secret
+            - name: MEETING_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: meeting-secret
+                  key: jwt-secret
+          volumeMounts:
+            - name: config
+              mountPath: /app/config.yaml
+              subPath: config.yaml
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: mcs-config

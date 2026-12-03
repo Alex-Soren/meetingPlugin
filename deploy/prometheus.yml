@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+scrape_configs:
+  # 官方 LiveKit 节点指标（MCS 池调度也直接走 RoomService，不依赖 Prometheus）
+  - job_name: livekit
+    dns_sd_configs:
+      - names:
+          - livekit-headless.meeting-plugin.svc.cluster.local
+        type: A
+        port: 6789
