@@ -4,7 +4,7 @@
 
 ## 2026-12-03 · Phase 5 字幕与纪要
 
-**提交**：（待回填）
+**提交**：`cf911e2`（feat(stt): 实现 Phase 5 字幕与 AI 纪要）、`095021f`（fix(stt): 字幕启停先保证 worker 与房间状态一致）。
 
 **更新**：
 - STT worker：移植旧工程的 FunASR/sherpa 引擎、600ms 流式断句、ct-punc、隐藏参与者订阅、transcription 发布、Redis sink；同库双入口，`poetry run meeting stt` 启动控制面 :8090（`/v1/jobs`、`/v1/summary`）。
