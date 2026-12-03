@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 class SummaryRequest(BaseModel):
     user_id: str = ""
+    generate: bool = False
 
 
 class SummaryResult(BaseModel):

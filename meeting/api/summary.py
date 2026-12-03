@@ -1,21 +1,47 @@
-"""纪要路由。阶段 5 落地。"""
+"""纪要路由：MCS 代理 worker 的生成/读取。"""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from datetime import UTC, datetime
+from typing import Any
 
-from meeting.core.errors import NotImplementedYetError
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from meeting.db.session import get_session
 from meeting.schemas.base import MeetingResponse
 from meeting.schemas.summary import SummaryRequest, SummaryResult
+from meeting.services import stt_control
 
 router = APIRouter(prefix="/mcs-api/room", tags=["summary"])
 
 
+def _to_result(room_num: str, raw: dict[str, Any]) -> SummaryResult:
+    generated_ms = int(raw.get("generated_at_ms", 0) or 0)
+    generated_at = datetime.fromtimestamp(generated_ms / 1000, UTC) if generated_ms > 0 else None
+    return SummaryResult(
+        room_num=room_num,
+        content=raw.get("summary") or {},
+        model=str(raw.get("model", "")),
+        generated_at=generated_at,
+    )
+
+
 @router.post("/summary", response_model=MeetingResponse[SummaryResult])
-async def generate_summary(room_num: str, req: SummaryRequest) -> MeetingResponse[SummaryResult]:
-    raise NotImplementedYetError("纪要生成将在阶段 5 落地")
+async def generate_summary(
+    room_num: str,
+    req: SummaryRequest,
+    session: AsyncSession = Depends(get_session),
+) -> MeetingResponse[SummaryResult]:
+    raw = await stt_control.generate_summary(session, room_num, req.user_id, req.generate)
+    return MeetingResponse(data=_to_result(room_num, raw))
 
 
 @router.get("/summary", response_model=MeetingResponse[SummaryResult])
-async def get_summary(room_num: str) -> MeetingResponse[SummaryResult]:
-    raise NotImplementedYetError("纪要查询将在阶段 5 落地")
+async def get_summary(
+    room_num: str,
+    user_id: str = "",
+    session: AsyncSession = Depends(get_session),
+) -> MeetingResponse[SummaryResult]:
+    raw = await stt_control.generate_summary(session, room_num, user_id, False)
+    return MeetingResponse(data=_to_result(room_num, raw))

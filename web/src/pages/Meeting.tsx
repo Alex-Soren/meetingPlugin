@@ -5,6 +5,8 @@ import {
   AudioMutedOutlined,
   CloseOutlined,
   DesktopOutlined,
+  FileTextOutlined,
+  FontSizeOutlined,
   LogoutOutlined,
   MessageOutlined,
   PoweroffOutlined,
@@ -31,11 +33,14 @@ import type {
   RemoteTrack,
   RemoteTrackPublication,
 } from 'livekit-client'
-import { closeRoom, muteAll, removeParticipant, transferHost } from '../api/client'
+import { closeRoom, muteAll, removeParticipant, setSubtitle, transferHost } from '../api/client'
 import type { JoinInfo } from '../api/client'
 import MediaEffectsPanel from '../components/MediaEffectsPanel'
+import SubtitleBar from '../components/SubtitleBar'
+import SummaryPanel from '../components/SummaryPanel'
 import { applyBackground, type BackgroundMode } from '../sdk/effects'
 import { loadDeviceSettings, saveDeviceSettings } from '../sdk/devices'
+import { SubtitleStore, type SubtitleLine } from '../sdk/subtitles'
 import { toOptions, useMediaDevices } from '../sdk/useDevices'
 import '../styles/EmceePage.css'
 import '../styles/VideoTile.css'
@@ -224,6 +229,10 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   const cameraTrackRef = useRef<LocalVideoTrack | null>(null)
   const effectModeRef = useRef<BackgroundMode>('none')
   const effectImageRef = useRef('')
+  const subtitleStoreRef = useRef<SubtitleStore | null>(null)
+  if (!subtitleStoreRef.current) {
+    subtitleStoreRef.current = new SubtitleStore()
+  }
 
   const { devices } = useMediaDevices()
   const [deviceSettings, setDeviceSettings] = useState(loadDeviceSettings())
@@ -243,6 +252,9 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   const [effectMode, setEffectMode] = useState<BackgroundMode>('none')
   const [effectImage, setEffectImage] = useState('')
   const [effectError, setEffectError] = useState('')
+  const [subtitleOn, setSubtitleOn] = useState(join.attributes.subtitle)
+  const [subtitleLines, setSubtitleLines] = useState<SubtitleLine[]>([])
+  const [summaryOpen, setSummaryOpen] = useState(false)
 
   async function applyEffect(track: LocalVideoTrack | null) {
     try {
@@ -417,6 +429,34 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       },
     )
 
+    room.on(
+      RoomEvent.TranscriptionReceived,
+      (segments, participant) => {
+        const store = subtitleStoreRef.current
+        if (!store) return
+        store.apply(
+          segments.map((segment) => ({
+            id: segment.id,
+            text: segment.text,
+            final: segment.final,
+          })),
+          participant?.identity,
+        )
+        setSubtitleLines(store.visibleLines)
+      },
+    )
+
+    room.on(RoomEvent.RoomMetadataChanged, (metadata: string) => {
+      try {
+        const parsed = JSON.parse(metadata) as { subtitle?: boolean }
+        if (typeof parsed.subtitle === 'boolean') {
+          setSubtitleOn(parsed.subtitle)
+        }
+      } catch {
+        // 非本系统写入的 metadata，忽略
+      }
+    })
+
     room.on(RoomEvent.Disconnected, () => setStatus('已断开'))
 
     void (async () => {
@@ -458,6 +498,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       room.disconnect()
       roomRef.current = null
       videoPubsRef.current.clear()
+      subtitleStoreRef.current?.clear()
       if (effectImageRef.current) {
         URL.revokeObjectURL(effectImageRef.current)
         effectImageRef.current = ''
@@ -618,6 +659,24 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     effectModeRef.current = 'image'
     setEffectMode('image')
     void applyEffect(cameraTrackRef.current)
+  }
+
+  async function toggleSubtitle() {
+    const next = !subtitleOn
+    if (!isHost) {
+      setSubtitleOn(next)
+      return
+    }
+    try {
+      await setSubtitle(join.room_num, join.user_id, next)
+      setSubtitleOn(next)
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  function nameOf(identity: string) {
+    return members.find((member) => member.identity === identity)?.name || identity
   }
 
   function leave() {
@@ -781,6 +840,8 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
         </aside>
       )}
 
+      <SubtitleBar visible={subtitleOn} lines={subtitleLines} nameOf={nameOf} />
+
       <div className="dock glass-clear">
         <button
           type="button"
@@ -826,6 +887,18 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
         >
           <MessageOutlined />
           <span>聊天</span>
+        </button>
+        <button
+          type="button"
+          className={'dock-btn' + (subtitleOn ? ' active' : '')}
+          onClick={() => void toggleSubtitle()}
+        >
+          <FontSizeOutlined />
+          <span>字幕</span>
+        </button>
+        <button type="button" className="dock-btn" onClick={() => setSummaryOpen(true)}>
+          <FileTextOutlined />
+          <span>纪要</span>
         </button>
         <button
           type="button"
@@ -905,6 +978,13 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
           onPickImage={pickBackgroundImage}
         />
       </Drawer>
+
+      <SummaryPanel
+        open={summaryOpen}
+        roomNum={join.room_num}
+        userId={join.user_id}
+        onClose={() => setSummaryOpen(false)}
+      />
 
       {notice && <div className="mp-toast">{notice}</div>}
 

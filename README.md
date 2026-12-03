@@ -60,6 +60,20 @@ Docker Desktop 的 UDP 是用户态转发，媒体画质和延迟会打折。本
 - 人像分割模型 `web/public/track-processors/models/selfie_segmenter.tflite` 入库（约 250KB）。
 - wasm 运行时由 `npm run sync:track-processors` 从 `@mediapipe/tasks-vision` 复制到 `public/track-processors/<版本>/wasm`，**不入库**；`npm run dev` / `npm run build` 的 pre 钩子会自动执行。
 
+## 字幕与纪要（STT worker）
+
+```bash
+# 重依赖（livekit rtc / funasr / sherpa / numpy）
+poetry install --with stt
+# 启动 worker（控制面 :8090，同时提供 /v1/jobs、/v1/summary）
+poetry run meeting stt
+```
+
+- 引擎与模型在 `config.yaml` 的 `stt` 段配置（`engine=funasr|sherpa|auto`、`device`、`funasr_model`、`sherpa_model_dir`）；FunASR 首次使用会加载/下载模型。
+- 纪要需要 Ollama：`stt.ollama_url`（默认 `http://localhost:11434`）与 `stt.summary_model`（默认 `qwen2.5:3b`）。
+- 会中主持人点「字幕」：MCS 校验主持人 → 写房间 metadata → 调 worker 启停 Agent；普通成员只能本地显隐。
+- 会后点「纪要」：MCS 代理 worker 读取 Redis 转写生成结构化纪要。
+
 ## 常用验证命令
 
 ```bash

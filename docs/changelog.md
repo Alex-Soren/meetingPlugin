@@ -2,6 +2,25 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-03 · Phase 5 字幕与纪要
+
+**提交**：（待回填）
+
+**更新**：
+- STT worker：移植旧工程的 FunASR/sherpa 引擎、600ms 流式断句、ct-punc、隐藏参与者订阅、transcription 发布、Redis sink；同库双入口，`poetry run meeting stt` 启动控制面 :8090（`/v1/jobs`、`/v1/summary`）。
+- MCS：实现 `/room/setSubtitle`（主持人校验、房间 metadata 同步、启停 worker、agent token 带 hidden/agent/can_subscribe）；`/room/summary` 代理 worker 生成/读取。
+- 前端：`TranscriptionReceived` 字幕条（移植旧 demo 去重逻辑）、房间级字幕开关同步（`RoomMetadataChanged`）、纪要面板（生成/读取/结构化展示）；Dock 新增「字幕」「纪要」。
+- 契约：`SummaryRequest.generate`；OpenAPI 与 TS 类型重新生成。
+
+**新特性**：
+- 会中实时字幕（interim/final + 说话人昵称）、主持人房间级开关、会后 AI 结构化纪要。
+
+**遗留**：
+- 本机未安装 `stt` 依赖（livekit rtc / funasr / sherpa / numpy），真实字幕与纪要待 `poetry install --with stt`、模型和 Ollama 就绪后验收。
+- 长会纪要仍是头尾截断；closeRoom 末句 flush 未实测。
+
+**验收**：ruff/mypy 零错误、pytest 23/23、web `tsc + vite build` 通过；字幕/纪要端到端待 worker 启动后人工验收。
+
 ## 2026-12-03 · Phase 3 第二批：旧 UI 移植 + 设备检测 + 虚拟背景
 
 **提交**：`b6225af`（feat(web): 移植旧版玻璃 UI，新增设备检测与虚拟背景）。

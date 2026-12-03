@@ -383,6 +383,13 @@ paths:
         schema:
           type: string
           title: Room Num
+      - name: user_id
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: User Id
       responses:
         '200':
           description: Successful Response
@@ -931,6 +938,10 @@ components:
           type: string
           title: User Id
           default: ''
+        generate:
+          type: boolean
+          title: Generate
+          default: false
       type: object
       title: SummaryRequest
     SummaryResult:

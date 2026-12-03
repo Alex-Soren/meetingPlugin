@@ -60,6 +60,24 @@ class STTConfig(BaseModel):
     model_dir: str = "./models"
     ollama_url: str = "http://localhost:11434"
     summary_model: str = "qwen2.5:3b"
+    # worker 控制面（MCS 调 worker，worker 对外提供 /v1/jobs 与 /v1/summary）
+    worker_url: str = "http://127.0.0.1:8090"
+    worker_host: str = "0.0.0.0"
+    worker_port: int = 8090
+    agent_identity: str = "stt-agent"
+    language: str = "zh"
+    punctuation: str = "ct-punc"
+    include_screen_audio: bool = True
+    funasr_model: str = "paraformer-zh-streaming"
+    sherpa_model_dir: str = ""
+    sample_rate: int = 16000
+    chunk_ms: int = 600
+    silence_ms: int = 600
+    rms_threshold: float = 0.008
+    transcript_ttl_sec: int = 7 * 24 * 3600
+    summary_ttl_sec: int = 30 * 24 * 3600
+    summary_auto_idle_sec: int = 600
+    summary_max_chars: int = 12000
 
 
 class RoomConfig(BaseModel):

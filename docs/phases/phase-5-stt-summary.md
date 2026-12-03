@@ -31,4 +31,19 @@
 
 ## 交付记录
 
-（待填写）
+**2026-12-03 · Phase 5（代码交付，运行时待安装依赖）**
+
+| 编号 | 结果 | 说明 |
+|---|---|---|
+| P5-01 | BLOCKED | worker 代码就绪（`meeting stt`，控制面 :8090），但本机未安装 `stt` 依赖，未实际启动 |
+| P5-02 | 待运行 | `TranscriptionReceived` 字幕条、interim/final 去重、说话人昵称已实现 |
+| P5-03 | 待运行 | 按 participant identity 标注说话人 |
+| P5-04 | 待运行 | 主持人开关写房间 metadata；成员经 `RoomMetadataChanged` 同步；新成员从 JoinInfo.attributes.subtitle 初始化 |
+| P5-05 | PASS | 主持人校验单测通过（非主持人 setSubtitle 403） |
+| P5-06 | 待运行 | final 写 Redis Stream `rtc-transcript-<room>`（TTL 7 天） |
+| P5-07 | 待运行 | 纪要 worker：读 Redis → Ollama → `rtc-summary-<room>`；MCS 代理生成/读取 |
+| P5-08 | 待运行 | FunASR `finish()` 冲刷末 token 已移植 |
+| P5-09 | 待运行 | 资源/RTF 未在新项目实测 |
+| P5-10 | PASS | ruff/mypy 零错误、pytest 23/23；web tsc+vite build 通过 |
+
+**结论**：字幕/纪要代码链路已交付；需执行 `poetry install --with stt`、准备 FunASR 模型与 Ollama 后做真实音频验收。

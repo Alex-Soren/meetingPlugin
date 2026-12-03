@@ -8,6 +8,7 @@ export type CreateRoomParams = components['schemas']['CreateRoomParams']
 export type JoinRoomParams = components['schemas']['JoinRoomParams']
 export type JoinInfo = components['schemas']['JoinInfo']
 export type RoomInfo = components['schemas']['RoomInfo']
+export type SummaryResult = components['schemas']['SummaryResult']
 
 interface Envelope<T> {
   code: number
@@ -100,5 +101,30 @@ export async function removeParticipant(
   await request<Record<string, boolean>>(
     '/mcs-api/room/removeParticipant',
     jsonPost({ room_num: roomNum, user_id: userId, target_id: targetId }),
+  )
+}
+
+export async function setSubtitle(
+  roomNum: string,
+  userId: string,
+  enabled: boolean,
+): Promise<boolean> {
+  const data = await request<Record<string, boolean>>(
+    '/mcs-api/room/setSubtitle',
+    jsonPost({ room_num: roomNum, user_id: userId, enabled }),
+  )
+  return data.enabled ?? enabled
+}
+
+export async function getSummary(roomNum: string, userId: string): Promise<SummaryResult> {
+  return request<SummaryResult>(
+    `/mcs-api/room/summary?room_num=${encodeURIComponent(roomNum)}&user_id=${encodeURIComponent(userId)}`,
+  )
+}
+
+export async function generateSummary(roomNum: string, userId: string): Promise<SummaryResult> {
+  return request<SummaryResult>(
+    `/mcs-api/room/summary?room_num=${encodeURIComponent(roomNum)}`,
+    jsonPost({ user_id: userId, generate: true }),
   )
 }

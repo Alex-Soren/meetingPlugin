@@ -61,9 +61,12 @@ def run(host: str = "0.0.0.0", port: int = 18000, reload: bool = False) -> None:
 
 @app.command("stt")
 def stt() -> None:
-    """启动 STT worker（需 poetry install --with stt；阶段 5 落地）。"""
-    from meeting.worker import main as worker_main
-
+    """启动 STT worker（需 poetry install --with stt）。"""
+    try:
+        from meeting.worker import main as worker_main
+    except ModuleNotFoundError as exc:
+        typer.echo("STT worker 依赖未安装：请先执行 poetry install --with stt", err=True)
+        raise typer.Exit(code=1) from exc
     worker_main()
 
 

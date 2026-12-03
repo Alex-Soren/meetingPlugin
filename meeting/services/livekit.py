@@ -27,6 +27,7 @@ def build_join_token(
     can_publish: bool = True,
     hidden: bool = False,
     is_host: bool = False,
+    agent: bool = False,
     attributes: dict[str, str] | None = None,
 ) -> str:
     """签发入会 token；主持人额外带 room_admin 与 isHost 属性。"""
@@ -38,6 +39,7 @@ def build_join_token(
         can_publish=can_publish,
         can_subscribe=True,
         hidden=hidden,
+        agent=agent,
         room_admin=is_host,
     )
     token.with_identity(identity).with_name(name or identity).with_grants(grants)
@@ -101,6 +103,14 @@ async def update_participant_attributes(
         request = api.UpdateParticipantRequest(room=room, identity=identity)
         request.attributes.update(attributes)
         await client.room.update_participant(request)
+    finally:
+        await client.aclose()
+
+
+async def update_room_metadata(node: LiveKitNode, room: str, metadata: str) -> None:
+    client = _client(node)
+    try:
+        await client.room.update_room_metadata(api.UpdateRoomMetadataRequest(room=room, metadata=metadata))
     finally:
         await client.aclose()
 

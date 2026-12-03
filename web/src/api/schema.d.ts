@@ -750,6 +750,11 @@ export interface components {
              * @default
              */
             user_id: string;
+            /**
+             * Generate
+             * @default false
+             */
+            generate: boolean;
         };
         /** SummaryResult */
         SummaryResult: {
@@ -1270,6 +1275,7 @@ export interface operations {
         parameters: {
             query: {
                 room_num: string;
+                user_id?: string;
             };
             header?: never;
             path?: never;
