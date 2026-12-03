@@ -4,7 +4,7 @@
 
 ## 2026-12-03 · Phase 2 会议核心
 
-**提交**：（待回填）
+**提交**：`0df6f75`（feat(mcs): 实现 Phase 2 会议核心）。
 
 **更新**：
 - MCS：实现 `fastRoom/joinRoom/closeRoom/roomInfo`、JWT 鉴权（`/auth/token` + CLI `create-user`）、官方 webhook 验签与事件处理；`livekit` 服务封装（create/delete/list/update attributes）；主持人掉线转交。
