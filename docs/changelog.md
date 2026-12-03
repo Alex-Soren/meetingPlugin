@@ -4,7 +4,7 @@
 
 ## 2026-12-03 · Phase 1 工程框架搭建
 
-**提交**：本地已 `git add`（117 文件），按用户要求未提交；提交哈希待确认后回填。
+**提交**：`2877f82`（feat(framework): 初始化 meetingPlugin 工程框架与验收体系）。
 
 **更新**：
 - 新建独立项目 `meetingPlugin`（旧工程同级），Python 3.13 + FastAPI + Pydantic v2 + SQLAlchemy 2.x + Alembic + Poetry + Typer，镜像 tms 的工程约定。
