@@ -57,7 +57,35 @@ class RoomInfo(BaseModel):
     sfu_id: str = ""
     max_participants: int = 0
     attributes: RoomAttributes = Field(default_factory=RoomAttributes)
+    scheduled_start: datetime | None = None
+    scheduled_end: datetime | None = None
+    actual_start: datetime | None = None
+    actual_end: datetime | None = None
     created_at: datetime | None = None
+
+
+class ScheduleRoomParams(BaseModel):
+    name: str = ""
+    password: str = ""
+    creator_id: str = ""
+    scheduled_start: datetime
+    scheduled_end: datetime | None = None
+    max_participants: int = 0
+    allow_join_before_host: bool = True
+    attributes: RoomAttributes = Field(default_factory=RoomAttributes)
+
+
+class UpdateScheduleParams(BaseModel):
+    room_num: str
+    user_id: str
+    name: str | None = None
+    scheduled_start: datetime | None = None
+    scheduled_end: datetime | None = None
+
+
+class CancelScheduleParams(BaseModel):
+    room_num: str
+    user_id: str
 
 
 class CloseRoomParams(BaseModel):
@@ -80,3 +108,16 @@ class RemoveParticipantParams(BaseModel):
     room_num: str
     user_id: str
     target_id: str
+
+
+class MuteParticipantParams(BaseModel):
+    room_num: str
+    user_id: str
+    target_id: str
+
+
+class RenameParticipantParams(BaseModel):
+    room_num: str
+    user_id: str
+    target_id: str
+    name: str

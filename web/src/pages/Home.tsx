@@ -10,18 +10,40 @@ import {
   VideoCameraAddOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons'
-import { createRoom, joinRoom } from '../api/client'
-import type { JoinInfo } from '../api/client'
+import {
+  cancelScheduledRoom,
+  createRoom,
+  joinRoom,
+  listRooms,
+  scheduleRoom,
+} from '../api/client'
+import type { JoinInfo, RoomInfo } from '../api/client'
 import DeviceCheck from '../components/DeviceCheck'
 import SettingsModal from '../components/SettingsModal'
 import '../styles/JoinMeetingPage.css'
 
-type ModalKey = 'join' | 'create' | 'detect' | 'settings' | null
+type ModalKey = 'join' | 'create' | 'schedule' | 'detect' | 'settings' | null
 
 const WEEKDAYS = '日一二三四五六'
 
 function dateText(now: Date): string {
   return `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0')
+}
+
+function localInputValue(offsetMinutes = 60): string {
+  const date = new Date(Date.now() + offsetMinutes * 60_000)
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function formatTime(value?: string | null): string {
+  if (!value) return '--:--'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '--:--'
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
@@ -37,9 +59,25 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
   const [quickRoom, setQuickRoom] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const [rooms, setRooms] = useState<RoomInfo[]>([])
+  const [scheduleName, setScheduleName] = useState('')
+  const [scheduleStart, setScheduleStart] = useState(localInputValue(60))
+  const [scheduleEnd, setScheduleEnd] = useState('')
+  const [scheduleBusy, setScheduleBusy] = useState(false)
+
+  async function loadRooms() {
+    try {
+      setRooms(await listRooms())
+    } catch {
+      // 首页列表失败不打断主流程
+    }
+  }
+
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
+    void loadRooms()
     return () => window.clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const close = () => setModal(null)
@@ -70,15 +108,53 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
     }
   }
 
+  async function doSchedule() {
+    if (!scheduleStart) {
+      message.warning('请选择开始时间')
+      return
+    }
+    setScheduleBusy(true)
+    try {
+      await scheduleRoom({
+        name: scheduleName,
+        creator_id: creator,
+        scheduled_start: new Date(scheduleStart).toISOString(),
+        scheduled_end: scheduleEnd ? new Date(scheduleEnd).toISOString() : null,
+      })
+      message.success('已预定会议')
+      setScheduleName('')
+      setModal(null)
+      await loadRooms()
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : String(err))
+    } finally {
+      setScheduleBusy(false)
+    }
+  }
+
+  async function cancelRoom(target: string) {
+    try {
+      await cancelScheduledRoom(target, creator)
+      message.success('已取消预约')
+      await loadRooms()
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  function quickJoinRoom(value: string) {
+    setRoomNum(value)
+    setModal('join')
+  }
+
   function quickJoin() {
     const value = quickRoom.trim()
     if (!value) {
       message.warning('请输入会议号')
       return
     }
-    setRoomNum(value)
     setQuickRoom('')
-    setModal('join')
+    quickJoinRoom(value)
   }
 
   const actions = [
@@ -97,18 +173,18 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
       onClick: () => setModal('create'),
     },
     {
+      key: 'schedule',
+      icon: <CalendarOutlined />,
+      label: '预定会议',
+      caption: '安排一场未来的会议',
+      onClick: () => setModal('schedule'),
+    },
+    {
       key: 'detect',
       icon: <CustomerServiceOutlined />,
       label: '设备检测',
       caption: '摄像头 · 麦克风 · 扬声器',
       onClick: () => setModal('detect'),
-    },
-    {
-      key: 'settings',
-      icon: <SettingOutlined />,
-      label: '设置',
-      caption: '设备与音视频效果',
-      onClick: () => setModal('settings'),
     },
   ]
 
@@ -152,30 +228,59 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
             <div className="cal-head">
               <h2 className="home-date">{dateText(now)}</h2>
               <div className="cal-nav home-sub">
-                星期{WEEKDAYS[now.getDay()]} ·{' '}
-                {String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}
+                星期{WEEKDAYS[now.getDay()]} · {pad(now.getHours())}:{pad(now.getMinutes())}
               </div>
             </div>
 
-            <div className="home-list-title">meetingPlugin</div>
+            <div className="home-list-title">
+              近期会议
+              {rooms.length > 0 && <span className="home-list-count">{rooms.length}</span>}
+            </div>
             <div className="home-list">
-              <div className="home-empty">
-                <span className="home-empty-icon">
-                  <CalendarOutlined />
-                </span>
-                <h4 className="home-empty-title">开始一场会议</h4>
-                <p className="home-empty-desc">
-                  快速发起一场会议，或输入会议号加入。入会前可以先做设备检测。
-                </p>
-                <div className="home-empty-actions">
-                  <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setModal('create')}>
-                    快速会议
-                  </Button>
-                  <Button icon={<CustomerServiceOutlined />} onClick={() => setModal('detect')}>
-                    设备检测
-                  </Button>
+              {rooms.length > 0 ? (
+                rooms.map((room) => (
+                  <div key={room.room_num} className="meet-row">
+                    <div className="meet-time">{formatTime(room.scheduled_start)}</div>
+                    <div className="meet-info">
+                      <span className="meet-name">{room.name || '未命名会议'}</span>
+                      <span className="meet-meta">
+                        {room.room_num} · {room.status === 0 ? '未开始' : '进行中'}
+                      </span>
+                    </div>
+                    <div className="meet-tail">
+                      <span className={`meet-state${room.status === 1 ? ' is-running' : ''}`}>
+                        {room.status === 0 ? '未开始' : '进行中'}
+                      </span>
+                      <Button size="small" onClick={() => quickJoinRoom(room.room_num)}>
+                        加入
+                      </Button>
+                      {room.status === 0 && room.creator_id === creator && (
+                        <Button size="small" danger onClick={() => void cancelRoom(room.room_num)}>
+                          取消
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="home-empty">
+                  <span className="home-empty-icon">
+                    <CalendarOutlined />
+                  </span>
+                  <h4 className="home-empty-title">开始一场会议</h4>
+                  <p className="home-empty-desc">
+                    快速发起一场会议，预定未来会议，或输入会议号加入。入会前可以先做设备检测。
+                  </p>
+                  <div className="home-empty-actions">
+                    <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setModal('create')}>
+                      快速会议
+                    </Button>
+                    <Button icon={<CalendarOutlined />} onClick={() => setModal('schedule')}>
+                      预定会议
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </section>
         </div>
@@ -245,6 +350,51 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
           </label>
           <Button type="primary" block loading={busy} onClick={() => void doCreate()}>
             创建并入会
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        title="预定会议"
+        open={modal === 'schedule'}
+        onCancel={close}
+        footer={null}
+        width={520}
+        className="lg-modal glass-modal"
+        centered
+        destroyOnClose
+      >
+        <div className="mp-form">
+          <label>
+            会议名称
+            <Input
+              value={scheduleName}
+              onChange={(event) => setScheduleName(event.target.value)}
+              placeholder="项目周会"
+            />
+          </label>
+          <label>
+            主持人 ID
+            <Input value={creator} onChange={(event) => setCreator(event.target.value)} />
+          </label>
+          <label>
+            开始时间
+            <Input
+              type="datetime-local"
+              value={scheduleStart}
+              onChange={(event) => setScheduleStart(event.target.value)}
+            />
+          </label>
+          <label>
+            结束时间（可选）
+            <Input
+              type="datetime-local"
+              value={scheduleEnd}
+              onChange={(event) => setScheduleEnd(event.target.value)}
+            />
+          </label>
+          <Button type="primary" block loading={scheduleBusy} onClick={() => void doSchedule()}>
+            预定
           </Button>
         </div>
       </Modal>

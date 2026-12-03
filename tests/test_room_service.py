@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -10,12 +11,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from meeting.core.errors import ForbiddenError
 from meeting.db.models import Meeting
 from meeting.schemas.room import (
+    CancelScheduleParams,
     CloseRoomParams,
     CreateRoomParams,
     HostTransferParams,
     JoinRoomParams,
     MuteAllParams,
+    MuteParticipantParams,
     RemoveParticipantParams,
+    RenameParticipantParams,
+    ScheduleRoomParams,
 )
 from meeting.services import livekit as livekit_service
 from meeting.services import room as room_service
@@ -38,6 +43,7 @@ def fake_livekit(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
         "updated": [],
         "muted": [],
         "removed": [],
+        "renamed": [],
         "participants": [],
     }
 
@@ -59,12 +65,16 @@ def fake_livekit(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
     async def remove_participant(node: object, room: str, identity: str) -> None:
         calls["removed"].append(identity)
 
+    async def update_participant_name(node: object, room: str, identity: str, name: str) -> None:
+        calls["renamed"].append((identity, name))
+
     monkeypatch.setattr(livekit_service, "create_room", create_room)
     monkeypatch.setattr(livekit_service, "delete_room", delete_room)
     monkeypatch.setattr(livekit_service, "list_participants", list_participants)
     monkeypatch.setattr(livekit_service, "update_participant_attributes", update_participant_attributes)
     monkeypatch.setattr(livekit_service, "mute_participant_mic", mute_participant_mic)
     monkeypatch.setattr(livekit_service, "remove_participant", remove_participant)
+    monkeypatch.setattr(livekit_service, "update_participant_name", update_participant_name)
     return calls
 
 
@@ -153,3 +163,80 @@ async def test_remove_participant(session: AsyncSession, fake_livekit: dict[str,
     )
     assert ok is True
     assert fake_livekit["removed"] == ["bob"]
+
+
+async def test_schedule_and_join_creates_room(session: AsyncSession, fake_livekit: dict[str, list[Any]]) -> None:
+    start = datetime.now(UTC) - timedelta(minutes=5)
+    info = await room_service.schedule_room(
+        session,
+        ScheduleRoomParams(name="sched", creator_id="alice", scheduled_start=start),
+    )
+    assert info.status == 0
+    assert info.sfu_id == ""
+    assert fake_livekit["created"] == []
+
+    joined = await room_service.join_room(session, JoinRoomParams(room_num=info.room_num, user_id="alice"))
+    assert joined.is_host is True
+    assert fake_livekit["created"] == [info.room_num]
+
+    row = await session.scalar(select(Meeting).where(Meeting.room_num == info.room_num))
+    assert row is not None
+    assert row.status == 1
+    assert row.sfu_id == "sfu-test"
+
+
+async def test_scheduled_join_before_host_guard(session: AsyncSession, fake_livekit: dict[str, list[Any]]) -> None:
+    start = datetime.now(UTC) + timedelta(hours=1)
+    info = await room_service.schedule_room(
+        session,
+        ScheduleRoomParams(
+            creator_id="alice",
+            scheduled_start=start,
+            allow_join_before_host=False,
+        ),
+    )
+    with pytest.raises(ForbiddenError):
+        await room_service.join_room(session, JoinRoomParams(room_num=info.room_num, user_id="bob"))
+    assert fake_livekit["created"] == []
+
+
+async def test_cancel_scheduled_room(session: AsyncSession) -> None:
+    start = datetime.now(UTC) + timedelta(hours=1)
+    info = await room_service.schedule_room(session, ScheduleRoomParams(creator_id="alice", scheduled_start=start))
+    with pytest.raises(ForbiddenError):
+        await room_service.cancel_scheduled_room(session, CancelScheduleParams(room_num=info.room_num, user_id="bob"))
+    cancelled = await room_service.cancel_scheduled_room(
+        session, CancelScheduleParams(room_num=info.room_num, user_id="alice")
+    )
+    assert cancelled is True
+
+    row = await session.scalar(select(Meeting).where(Meeting.room_num == info.room_num))
+    assert row is not None
+    assert row.status == 2
+
+    rooms = await room_service.list_rooms(session, "alice")
+    assert all(room.room_num != info.room_num for room in rooms)
+
+
+async def test_mute_and_rename_participant(session: AsyncSession, fake_livekit: dict[str, list[Any]]) -> None:
+    info = await room_service.create_room(session, CreateRoomParams(creator_id="alice"))
+
+    with pytest.raises(ForbiddenError):
+        await room_service.mute_participant(
+            session,
+            MuteParticipantParams(room_num=info.room_num, user_id="bob", target_id="alice"),
+        )
+
+    muted = await room_service.mute_participant(
+        session,
+        MuteParticipantParams(room_num=info.room_num, user_id="alice", target_id="bob"),
+    )
+    assert muted is True
+    assert fake_livekit["muted"] == ["bob"]
+
+    renamed = await room_service.rename_participant(
+        session,
+        RenameParticipantParams(room_num=info.room_num, user_id="alice", target_id="bob", name="鲍勃"),
+    )
+    assert renamed is True
+    assert fake_livekit["renamed"] == [("bob", "鲍勃")]

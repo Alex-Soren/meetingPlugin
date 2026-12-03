@@ -8,14 +8,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from meeting.db.session import get_session
 from meeting.schemas.base import MeetingResponse
 from meeting.schemas.room import (
+    CancelScheduleParams,
     CloseRoomParams,
     CreateRoomParams,
     HostTransferParams,
     JoinInfo,
     JoinRoomParams,
     MuteAllParams,
+    MuteParticipantParams,
     RemoveParticipantParams,
+    RenameParticipantParams,
     RoomInfo,
+    ScheduleRoomParams,
+    UpdateScheduleParams,
 )
 from meeting.services import room as room_service
 
@@ -72,3 +77,51 @@ async def remove_participant(
 ) -> MeetingResponse[dict[str, bool]]:
     removed = await room_service.remove_participant(session, params)
     return MeetingResponse(data={"removed": removed})
+
+
+@router.post("/scheduleRoom", response_model=MeetingResponse[RoomInfo], status_code=201)
+async def schedule_room(
+    params: ScheduleRoomParams, session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[RoomInfo]:
+    info = await room_service.schedule_room(session, params)
+    return MeetingResponse(data=info)
+
+
+@router.get("/rooms", response_model=MeetingResponse[list[RoomInfo]])
+async def list_rooms(
+    user_id: str = "", session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[list[RoomInfo]]:
+    rooms = await room_service.list_rooms(session, user_id)
+    return MeetingResponse(data=rooms)
+
+
+@router.post("/cancelScheduledRoom", response_model=MeetingResponse[dict[str, bool]])
+async def cancel_scheduled_room(
+    params: CancelScheduleParams, session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[dict[str, bool]]:
+    cancelled = await room_service.cancel_scheduled_room(session, params)
+    return MeetingResponse(data={"cancelled": cancelled})
+
+
+@router.post("/updateScheduledRoom", response_model=MeetingResponse[RoomInfo])
+async def update_scheduled_room(
+    params: UpdateScheduleParams, session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[RoomInfo]:
+    info = await room_service.update_scheduled_room(session, params)
+    return MeetingResponse(data=info)
+
+
+@router.post("/muteParticipant", response_model=MeetingResponse[dict[str, bool]])
+async def mute_participant(
+    params: MuteParticipantParams, session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[dict[str, bool]]:
+    muted = await room_service.mute_participant(session, params)
+    return MeetingResponse(data={"muted": muted})
+
+
+@router.post("/renameParticipant", response_model=MeetingResponse[dict[str, bool]])
+async def rename_participant(
+    params: RenameParticipantParams, session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[dict[str, bool]]:
+    renamed = await room_service.rename_participant(session, params)
+    return MeetingResponse(data={"renamed": renamed})

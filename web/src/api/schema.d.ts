@@ -174,6 +174,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mcs-api/room/scheduleRoom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule Room */
+        post: operations["schedule_room_mcs_api_room_scheduleRoom_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcs-api/room/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rooms */
+        get: operations["list_rooms_mcs_api_room_rooms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcs-api/room/cancelScheduledRoom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Scheduled Room */
+        post: operations["cancel_scheduled_room_mcs_api_room_cancelScheduledRoom_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcs-api/room/updateScheduledRoom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update Scheduled Room */
+        post: operations["update_scheduled_room_mcs_api_room_updateScheduledRoom_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcs-api/room/muteParticipant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mute Participant */
+        post: operations["mute_participant_mcs_api_room_muteParticipant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcs-api/room/renameParticipant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename Participant */
+        post: operations["rename_participant_mcs_api_room_renameParticipant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mcs-api/sfu/register": {
         parameters: {
             query?: never;
@@ -219,6 +321,26 @@ export interface paths {
         get: operations["list_nodes_mcs_api_sfu_nodes_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcs-api/sfu/drain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drain Node
+         * @description 标记节点 drain：不再接新房间；既有房间不受影响。
+         */
+        post: operations["drain_node_mcs_api_sfu_drain_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -284,6 +406,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CancelScheduleParams */
+        CancelScheduleParams: {
+            /** Room Num */
+            room_num: string;
+            /** User Id */
+            user_id: string;
+        };
         /** CloseRoomParams */
         CloseRoomParams: {
             /** Room Num */
@@ -323,6 +452,16 @@ export interface components {
              */
             allow_join_before_host: boolean;
             attributes?: components["schemas"]["RoomAttributes"];
+        };
+        /** DrainParams */
+        DrainParams: {
+            /** Name */
+            name: string;
+            /**
+             * Draining
+             * @default true
+             */
+            draining: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -504,6 +643,26 @@ export interface components {
                 [key: string]: boolean;
             } | null;
         };
+        /** MeetingResponse[list[RoomInfo]] */
+        MeetingResponse_list_RoomInfo__: {
+            /**
+             * Code
+             * @default 0
+             */
+            code: number;
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Msg
+             * @default
+             */
+            msg: string;
+            /** Data */
+            data?: components["schemas"]["RoomInfo"][] | null;
+        };
         /** MeetingResponse[list[SFUStatus]] */
         MeetingResponse_list_SFUStatus__: {
             /**
@@ -530,6 +689,15 @@ export interface components {
             room_num: string;
             /** User Id */
             user_id: string;
+        };
+        /** MuteParticipantParams */
+        MuteParticipantParams: {
+            /** Room Num */
+            room_num: string;
+            /** User Id */
+            user_id: string;
+            /** Target Id */
+            target_id: string;
         };
         /** NodeCapacity */
         NodeCapacity: {
@@ -579,6 +747,17 @@ export interface components {
             user_id: string;
             /** Target Id */
             target_id: string;
+        };
+        /** RenameParticipantParams */
+        RenameParticipantParams: {
+            /** Room Num */
+            room_num: string;
+            /** User Id */
+            user_id: string;
+            /** Target Id */
+            target_id: string;
+            /** Name */
+            name: string;
         };
         /**
          * RoomAttributes
@@ -651,12 +830,20 @@ export interface components {
              */
             max_participants: number;
             attributes?: components["schemas"]["RoomAttributes"];
+            /** Scheduled Start */
+            scheduled_start?: string | null;
+            /** Scheduled End */
+            scheduled_end?: string | null;
+            /** Actual Start */
+            actual_start?: string | null;
+            /** Actual End */
+            actual_end?: string | null;
             /** Created At */
             created_at?: string | null;
         };
         /**
          * SFUStatus
-         * @description 节点状态：静态信息 + 从官方 Prometheus 指标换算的负载。
+         * @description 节点状态：静态信息 + 从官方 RoomService/Prometheus 换算的负载。
          */
         SFUStatus: {
             /** Name */
@@ -731,8 +918,50 @@ export interface components {
              * @default false
              */
             online: boolean;
+            /**
+             * Draining
+             * @default false
+             */
+            draining: boolean;
+            capacity?: components["schemas"]["NodeCapacity"] | null;
             /** Update Time */
             update_time?: string | null;
+        };
+        /** ScheduleRoomParams */
+        ScheduleRoomParams: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Password
+             * @default
+             */
+            password: string;
+            /**
+             * Creator Id
+             * @default
+             */
+            creator_id: string;
+            /**
+             * Scheduled Start
+             * Format: date-time
+             */
+            scheduled_start: string;
+            /** Scheduled End */
+            scheduled_end?: string | null;
+            /**
+             * Max Participants
+             * @default 0
+             */
+            max_participants: number;
+            /**
+             * Allow Join Before Host
+             * @default true
+             */
+            allow_join_before_host: boolean;
+            attributes?: components["schemas"]["RoomAttributes"];
         };
         /** SubtitleParams */
         SubtitleParams: {
@@ -790,6 +1019,19 @@ export interface components {
             token_type: string;
             /** Expires In */
             expires_in: number;
+        };
+        /** UpdateScheduleParams */
+        UpdateScheduleParams: {
+            /** Room Num */
+            room_num: string;
+            /** User Id */
+            user_id: string;
+            /** Name */
+            name?: string | null;
+            /** Scheduled Start */
+            scheduled_start?: string | null;
+            /** Scheduled End */
+            scheduled_end?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1132,6 +1374,202 @@ export interface operations {
             };
         };
     };
+    schedule_room_mcs_api_room_scheduleRoom_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleRoomParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_RoomInfo_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rooms_mcs_api_room_rooms_get: {
+        parameters: {
+            query?: {
+                user_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_list_RoomInfo__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_room_mcs_api_room_cancelScheduledRoom_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelScheduleParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_dict_str__bool__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_scheduled_room_mcs_api_room_updateScheduledRoom_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateScheduleParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_RoomInfo_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mute_participant_mcs_api_room_muteParticipant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MuteParticipantParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_dict_str__bool__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_participant_mcs_api_room_renameParticipant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameParticipantParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_dict_str__bool__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     register_node_mcs_api_sfu_register_post: {
         parameters: {
             query?: never;
@@ -1214,6 +1652,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingResponse_list_SFUStatus__"];
+                };
+            };
+        };
+    };
+    drain_node_mcs_api_sfu_drain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrainParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_dict_str__bool__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { App, Avatar, Button, Drawer, Input, Select, Tag } from 'antd'
+import { App, Avatar, Button, Drawer, Input, Modal, Select, Tag } from 'antd'
 import {
   AudioFilled,
   AudioMutedOutlined,
@@ -33,7 +33,15 @@ import type {
   RemoteTrack,
   RemoteTrackPublication,
 } from 'livekit-client'
-import { closeRoom, muteAll, removeParticipant, setSubtitle, transferHost } from '../api/client'
+import {
+  closeRoom,
+  muteAll,
+  muteParticipant,
+  removeParticipant,
+  renameParticipant,
+  setSubtitle,
+  transferHost,
+} from '../api/client'
 import type { JoinInfo } from '../api/client'
 import MediaEffectsPanel from '../components/MediaEffectsPanel'
 import SubtitleBar from '../components/SubtitleBar'
@@ -77,6 +85,7 @@ interface ChatMessage {
   from: string
   text: string
   ts: number
+  conversation: string
 }
 
 function participantMicOn(participant: Participant): boolean {
@@ -255,6 +264,9 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   const [subtitleOn, setSubtitleOn] = useState(join.attributes.subtitle)
   const [subtitleLines, setSubtitleLines] = useState<SubtitleLine[]>([])
   const [summaryOpen, setSummaryOpen] = useState(false)
+  const [chatPeer, setChatPeer] = useState<string | null>(null)
+  const [renameTarget, setRenameTarget] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
 
   async function applyEffect(track: LocalVideoTrack | null) {
     try {
@@ -411,6 +423,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
           const data = JSON.parse(new TextDecoder().decode(payload)) as {
             text?: string
             ts?: number
+            to?: string
           }
           if (data.text) {
             setMessages((prev) => [
@@ -420,6 +433,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
                 from: participant.name || participant.identity,
                 text: data.text as string,
                 ts: data.ts ?? Date.now(),
+                conversation: data.to ? participant.identity : 'group',
               },
             ])
           }
@@ -455,6 +469,10 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       } catch {
         // 非本系统写入的 metadata，忽略
       }
+    })
+
+    room.on(RoomEvent.ParticipantNameChanged, (name: string, participant: Participant) => {
+      upsert(participant.identity, { name })
     })
 
     room.on(RoomEvent.Disconnected, () => setStatus('已断开'))
@@ -577,10 +595,54 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     const room = roomRef.current
     if (!text || !room) return
     const ts = Date.now()
-    const payload = new TextEncoder().encode(JSON.stringify({ text, ts }))
-    await room.localParticipant.publishData(payload, { reliable: true, topic: 'chat' })
-    setMessages((prev) => [...prev, { id: `${ts}-${Math.random()}`, from: '我', text, ts }])
+    const to = chatPeer ?? undefined
+    const payload = new TextEncoder().encode(JSON.stringify({ text, ts, to }))
+    await room.localParticipant.publishData(payload, {
+      reliable: true,
+      topic: 'chat',
+      destinationIdentities: to ? [to] : undefined,
+    })
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `${ts}-${Math.random()}`,
+        from: '我',
+        text,
+        ts,
+        conversation: to ?? 'group',
+      },
+    ])
     setChatInput('')
+  }
+
+  async function onMuteMember(target: string) {
+    try {
+      await muteParticipant(join.room_num, join.user_id, target)
+      setNotice(`已静音 ${target}`)
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  function openRename(identity: string, name: string) {
+    setRenameTarget(identity)
+    setRenameValue(name)
+  }
+
+  async function submitRename() {
+    const target = renameTarget
+    const name = renameValue.trim()
+    if (!target || !name) return
+    try {
+      await renameParticipant(join.room_num, join.user_id, target, name)
+      setMembers((prev) =>
+        prev.map((member) => (member.identity === target ? { ...member, name } : member)),
+      )
+      setNotice('已改名')
+      setRenameTarget(null)
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : String(err))
+    }
   }
 
   async function onTransfer(target: string) {
@@ -696,6 +758,9 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
 
   const screenMembers = members.filter((member) => member.screen)
   const count = members.length
+  const visibleMessages = messages.filter(
+    (message) => message.conversation === (chatPeer ?? 'group'),
+  )
 
   return (
     <div className="emcee-page">
@@ -795,24 +860,58 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
                         {member.micOn ? '🎤' : '🔇'} {member.camOn ? '🎥' : '🚫'}
                       </div>
                     </div>
-                    {isHost && !member.isLocal && (
-                      <div className="mp-member-actions">
-                        <Button size="small" onClick={() => void onTransfer(member.identity)}>
-                          移交
+                    <div className="mp-member-actions">
+                      {!member.isLocal && (
+                        <Button
+                          size="small"
+                          onClick={() => {
+                            setChatPeer(member.identity)
+                            setPanel('chat')
+                          }}
+                        >
+                          私聊
                         </Button>
-                        <Button size="small" danger onClick={() => void onRemove(member.identity)}>
-                          移除
-                        </Button>
-                      </div>
-                    )}
+                      )}
+                      {isHost && !member.isLocal && (
+                        <>
+                          <Button size="small" onClick={() => void onMuteMember(member.identity)}>
+                            静音
+                          </Button>
+                          <Button
+                            size="small"
+                            onClick={() => openRename(member.identity, member.name)}
+                          >
+                            改名
+                          </Button>
+                          <Button size="small" onClick={() => void onTransfer(member.identity)}>
+                            移交
+                          </Button>
+                          <Button
+                            size="small"
+                            danger
+                            onClick={() => void onRemove(member.identity)}
+                          >
+                            移除
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
             </>
           ) : (
             <>
+              <div className="mp-chat-head">
+                <span>{chatPeer ? `与 ${nameOf(chatPeer)} 的私聊` : '群聊'}</span>
+                {chatPeer && (
+                  <Button size="small" onClick={() => setChatPeer(null)}>
+                    返回群聊
+                  </Button>
+                )}
+              </div>
               <div className="drawer-list mp-chat-list">
-                {messages.map((item) => (
+                {visibleMessages.map((item) => (
                   <div key={item.id} className="mp-chat-item">
                     <b>{item.from}</b>
                     <span>{item.text}</span>
@@ -829,7 +928,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
                 <Input
                   value={chatInput}
                   onChange={(event) => setChatInput(event.target.value)}
-                  placeholder="输入消息"
+                  placeholder={chatPeer ? `发消息给 ${nameOf(chatPeer)}` : '发消息到群聊'}
                 />
                 <Button htmlType="submit" type="primary">
                   发送
@@ -978,6 +1077,22 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
           onPickImage={pickBackgroundImage}
         />
       </Drawer>
+
+      <Modal
+        title="改名"
+        open={renameTarget !== null}
+        onCancel={() => setRenameTarget(null)}
+        onOk={() => void submitRename()}
+        okText="保存"
+        cancelText="取消"
+      >
+        <Input
+          value={renameValue}
+          maxLength={20}
+          onChange={(event) => setRenameValue(event.target.value)}
+          placeholder="成员名称"
+        />
+      </Modal>
 
       <SummaryPanel
         open={summaryOpen}

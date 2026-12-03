@@ -55,3 +55,11 @@
 - 会中设置：设备切换（`switchActiveDevice`）与虚拟背景面板。
 - 验证：`tsc + vite build` 通过；首页与设备检测弹层已用浏览器截图确认；摄像头取流与虚拟背景真机效果待人工验收。
 - 仍未搬：旧首页的预约/月历（后端尚无预约接口）、私聊/文件、字幕条与纪要面板（Phase 5）。
+
+**2026-12-03 · Phase 3 第三批（私聊/单人管控/预约会议）**
+- 私聊：聊天抽屉支持「群聊 / 私聊」切换，按 `destinationIdentities` 定向发送，未读计数按会话隔离。
+- 单人管控：主持人可对单个成员静音（`muteParticipant`）与改名（`renameParticipant`，同步 LiveKit participant name 与 attributes），成员面板提供入口与改名弹窗。
+- 预约会议：MCS `scheduleRoom / rooms / cancelScheduledRoom / updateScheduledRoom`；首页预约弹窗（名称/时间/人数）与最近会议列表；预约房在首次入会时才创建 SFU 房间，`scheduled_start/end`、`actual_start/end` 全量返回。
+- 会议设置：首页创建/预约时写入 `RoomAttributes`（成员改名/开摄像头/开麦/共享屏幕权限、字幕开关）。
+- 验证：后端 30 项测试全绿；web `tsc + vite build` 通过；预约创建→提前入会→关闭→取消全流程 curl 实测通过。
+- 更新判据：P3-03 → PASS（静音/改名/移除），P3-04 → PARTIAL（群聊+私聊完成，文件传输未做），新增预约会议通过。

@@ -16,7 +16,7 @@ class NodeCapacity(BaseModel):
 
 
 class SFUStatus(BaseModel):
-    """节点状态：静态信息 + 从官方 Prometheus 指标换算的负载。"""
+    """节点状态：静态信息 + 从官方 RoomService/Prometheus 换算的负载。"""
 
     name: str
     id: str = ""
@@ -33,7 +33,14 @@ class SFUStatus(BaseModel):
     limit_type: str = ""
     limit_load: float = 0.0
     online: bool = False
+    draining: bool = False
+    capacity: NodeCapacity | None = None
     update_time: datetime | None = None
+
+
+class DrainParams(BaseModel):
+    name: str
+    draining: bool = True
 
 
 class HeartbeatAck(BaseModel):

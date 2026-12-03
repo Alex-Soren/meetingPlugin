@@ -13,8 +13,15 @@ from meeting.config import get_settings
 from meeting.core.errors import UnauthorizedError
 from meeting.db.session import get_session
 from meeting.schemas.base import MeetingResponse
-from meeting.schemas.sfu import HeartbeatAck, RegisterNodeParams, SFUStatus, WebhookResult
+from meeting.schemas.sfu import (
+    DrainParams,
+    HeartbeatAck,
+    RegisterNodeParams,
+    SFUStatus,
+    WebhookResult,
+)
 from meeting.services import room as room_service
+from meeting.services.registry import get_registry
 
 logger = logging.getLogger(__name__)
 
@@ -33,18 +40,14 @@ async def heartbeat(status: SFUStatus) -> MeetingResponse[HeartbeatAck]:
 
 @router.get("/nodes", response_model=MeetingResponse[list[SFUStatus]])
 async def list_nodes() -> MeetingResponse[list[SFUStatus]]:
-    nodes = [
-        SFUStatus(
-            name=node.name,
-            api_url=node.api_url,
-            ws_url=node.ws_url,
-            metrics_url=node.metrics_url,
-            online=True,
-            update_time=datetime.now(UTC),
-        )
-        for node in get_settings().livekit.nodes
-    ]
-    return MeetingResponse(data=nodes)
+    return MeetingResponse(data=get_registry().snapshot())
+
+
+@router.post("/drain", response_model=MeetingResponse[dict[str, bool]])
+async def drain_node(params: DrainParams) -> MeetingResponse[dict[str, bool]]:
+    """标记节点 drain：不再接新房间；既有房间不受影响。"""
+    ok = get_registry().set_draining(params.name, params.draining)
+    return MeetingResponse(data={"draining": ok})
 
 
 @router.post("/webhook", response_model=MeetingResponse[WebhookResult])

@@ -237,6 +237,158 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/scheduleRoom:
+    post:
+      tags:
+      - room
+      summary: Schedule Room
+      operationId: schedule_room_mcs_api_room_scheduleRoom_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRoomParams'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_RoomInfo_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/rooms:
+    get:
+      tags:
+      - room
+      summary: List Rooms
+      operationId: list_rooms_mcs_api_room_rooms_get
+      parameters:
+      - name: user_id
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_list_RoomInfo__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/cancelScheduledRoom:
+    post:
+      tags:
+      - room
+      summary: Cancel Scheduled Room
+      operationId: cancel_scheduled_room_mcs_api_room_cancelScheduledRoom_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelScheduleParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/updateScheduledRoom:
+    post:
+      tags:
+      - room
+      summary: Update Scheduled Room
+      operationId: update_scheduled_room_mcs_api_room_updateScheduledRoom_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateScheduleParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_RoomInfo_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/muteParticipant:
+    post:
+      tags:
+      - room
+      summary: Mute Participant
+      operationId: mute_participant_mcs_api_room_muteParticipant_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MuteParticipantParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/renameParticipant:
+    post:
+      tags:
+      - room
+      summary: Rename Participant
+      operationId: rename_participant_mcs_api_room_renameParticipant_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameParticipantParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /mcs-api/sfu/register:
     post:
       tags:
@@ -300,6 +452,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeetingResponse_list_SFUStatus__'
+  /mcs-api/sfu/drain:
+    post:
+      tags:
+      - sfu
+      summary: Drain Node
+      description: 标记节点 drain：不再接新房间；既有房间不受影响。
+      operationId: drain_node_mcs_api_sfu_drain_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DrainParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /mcs-api/sfu/webhook:
     post:
       tags:
@@ -405,6 +583,19 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
+    CancelScheduleParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+      type: object
+      required:
+      - room_num
+      - user_id
+      title: CancelScheduleParams
     CloseRoomParams:
       properties:
         room_num:
@@ -456,6 +647,19 @@ components:
           $ref: '#/components/schemas/RoomAttributes'
       type: object
       title: CreateRoomParams
+    DrainParams:
+      properties:
+        name:
+          type: string
+          title: Name
+        draining:
+          type: boolean
+          title: Draining
+          default: true
+      type: object
+      required:
+      - name
+      title: DrainParams
     HTTPValidationError:
       properties:
         detail:
@@ -673,6 +877,29 @@ components:
           title: Data
       type: object
       title: MeetingResponse[dict[str, bool]]
+    MeetingResponse_list_RoomInfo__:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/RoomInfo'
+            type: array
+          - type: 'null'
+          title: Data
+      type: object
+      title: MeetingResponse[list[RoomInfo]]
     MeetingResponse_list_SFUStatus__:
       properties:
         code:
@@ -709,6 +936,23 @@ components:
       - room_num
       - user_id
       title: MuteAllParams
+    MuteParticipantParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+        target_id:
+          type: string
+          title: Target Id
+      type: object
+      required:
+      - room_num
+      - user_id
+      - target_id
+      title: MuteParticipantParams
     NodeCapacity:
       properties:
         rooms:
@@ -773,6 +1017,27 @@ components:
       - user_id
       - target_id
       title: RemoveParticipantParams
+    RenameParticipantParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+        target_id:
+          type: string
+          title: Target Id
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - room_num
+      - user_id
+      - target_id
+      - name
+      title: RenameParticipantParams
     RoomAttributes:
       properties:
         allow_mem_rename:
@@ -833,6 +1098,30 @@ components:
           default: 0
         attributes:
           $ref: '#/components/schemas/RoomAttributes'
+        scheduled_start:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Scheduled Start
+        scheduled_end:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Scheduled End
+        actual_start:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Actual Start
+        actual_end:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Actual End
         created_at:
           anyOf:
           - type: string
@@ -904,6 +1193,14 @@ components:
           type: boolean
           title: Online
           default: false
+        draining:
+          type: boolean
+          title: Draining
+          default: false
+        capacity:
+          anyOf:
+          - $ref: '#/components/schemas/NodeCapacity'
+          - type: 'null'
         update_time:
           anyOf:
           - type: string
@@ -914,7 +1211,45 @@ components:
       required:
       - name
       title: SFUStatus
-      description: 节点状态：静态信息 + 从官方 Prometheus 指标换算的负载。
+      description: 节点状态：静态信息 + 从官方 RoomService/Prometheus 换算的负载。
+    ScheduleRoomParams:
+      properties:
+        name:
+          type: string
+          title: Name
+          default: ''
+        password:
+          type: string
+          title: Password
+          default: ''
+        creator_id:
+          type: string
+          title: Creator Id
+          default: ''
+        scheduled_start:
+          type: string
+          format: date-time
+          title: Scheduled Start
+        scheduled_end:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Scheduled End
+        max_participants:
+          type: integer
+          title: Max Participants
+          default: 0
+        allow_join_before_host:
+          type: boolean
+          title: Allow Join Before Host
+          default: true
+        attributes:
+          $ref: '#/components/schemas/RoomAttributes'
+      type: object
+      required:
+      - scheduled_start
+      title: ScheduleRoomParams
     SubtitleParams:
       properties:
         room_num:
@@ -997,6 +1332,36 @@ components:
       - access_token
       - expires_in
       title: TokenResponse
+    UpdateScheduleParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        scheduled_start:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Scheduled Start
+        scheduled_end:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Scheduled End
+      type: object
+      required:
+      - room_num
+      - user_id
+      title: UpdateScheduleParams
     ValidationError:
       properties:
         loc:

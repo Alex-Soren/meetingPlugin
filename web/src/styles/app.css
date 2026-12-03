@@ -52,12 +52,23 @@
   display: flex;
   gap: 6px;
   flex: none;
+  flex-wrap: wrap;
 }
 
 .mp-chat-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.mp-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 2px;
+  color: var(--glass-ink-2);
+  font-size: 13px;
 }
 
 .mp-chat-item {
@@ -116,4 +127,125 @@
 /* antd 弹层在玻璃主题下的补充（旧 theme 已把容器设为透明） */
 .glass-modal .ant-modal-content {
   color: var(--glass-ink);
+}
+
+/* 移动 H5 适配：与桌面共用组件，窄屏重排。 */
+@media (max-width: 900px) {
+  .home-app {
+    flex-direction: column;
+    padding: 8px;
+  }
+
+  .home-rail {
+    flex-direction: row;
+    width: auto;
+    height: 56px;
+    padding: 6px 10px;
+    gap: 10px;
+  }
+
+  .home-rail .rail-spacer {
+    flex: 1;
+  }
+
+  .home-main {
+    flex-direction: column;
+  }
+
+  .home-side {
+    width: auto;
+  }
+
+  .home-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .action-card {
+    min-height: 84px;
+  }
+
+  .home-right {
+    min-height: 0;
+  }
+
+  .home-quickbar {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  .emcee-page {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .topbar {
+    height: 44px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .topbar .topic {
+    display: none;
+  }
+
+  .tile-grid {
+    gap: 6px;
+  }
+
+  .tile-grid[data-count='4'],
+  .tile-grid[data-count='6'],
+  .tile-grid[data-count='9'],
+  .tile-grid[data-count='12'],
+  .tile-grid[data-count='16'] {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .dock {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0));
+  }
+
+  .dock-btn {
+    min-width: 54px;
+    height: 52px;
+    padding: 0 6px;
+  }
+
+  .drawer {
+    top: auto;
+    left: 6px;
+    right: 6px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0));
+    width: auto;
+    max-height: 55vh;
+  }
+
+  .subtitle-bar {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0));
+    width: 94vw;
+    padding: 8px 10px;
+  }
+
+  .subtitle-text {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 520px) {
+  .home-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .home-date {
+    font-size: 22px;
+  }
+
+  .meet-row {
+    flex-wrap: wrap;
+  }
 }

@@ -94,6 +94,15 @@ async def list_participants(node: LiveKitNode, room: str) -> list[api.Participan
         await client.aclose()
 
 
+async def list_rooms(node: LiveKitNode) -> list[api.Room]:
+    client = _client(node)
+    try:
+        response = await client.room.list_rooms(api.ListRoomsRequest())
+        return list(response.rooms)
+    finally:
+        await client.aclose()
+
+
 async def update_participant_attributes(
     node: LiveKitNode, room: str, identity: str, attributes: dict[str, str]
 ) -> None:
@@ -111,6 +120,14 @@ async def update_room_metadata(node: LiveKitNode, room: str, metadata: str) -> N
     client = _client(node)
     try:
         await client.room.update_room_metadata(api.UpdateRoomMetadataRequest(room=room, metadata=metadata))
+    finally:
+        await client.aclose()
+
+
+async def update_participant_name(node: LiveKitNode, room: str, identity: str, name: str) -> None:
+    client = _client(node)
+    try:
+        await client.room.update_participant(api.UpdateParticipantRequest(room=room, identity=identity, name=name))
     finally:
         await client.aclose()
 

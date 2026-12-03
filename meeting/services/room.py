@@ -13,18 +13,23 @@ from meeting.config import LiveKitNode, get_settings
 from meeting.core.errors import ConflictError, ForbiddenError, NotFoundError, UnavailableError
 from meeting.db.models import Meeting
 from meeting.schemas.room import (
+    CancelScheduleParams,
     CloseRoomParams,
     CreateRoomParams,
     HostTransferParams,
     JoinInfo,
     JoinRoomParams,
     MuteAllParams,
+    MuteParticipantParams,
     RemoveParticipantParams,
+    RenameParticipantParams,
     RoomAttributes,
     RoomInfo,
+    ScheduleRoomParams,
+    UpdateScheduleParams,
 )
-from meeting.schemas.sfu import SFUStatus
 from meeting.services import livekit as livekit_service
+from meeting.services.registry import get_registry
 from meeting.services.scheduler import select_node
 
 
@@ -58,17 +63,11 @@ async def _pick_room_num(session: AsyncSession) -> str:
 
 async def create_room(session: AsyncSession, params: CreateRoomParams) -> JoinInfo:
     settings = get_settings()
-    statuses = [
-        SFUStatus(
-            name=node.name,
-            api_url=node.api_url,
-            ws_url=node.ws_url,
-            metrics_url=node.metrics_url,
-            online=True,
-        )
-        for node in settings.livekit.nodes
-    ]
-    selected = select_node(statuses, settings.room.sfu_strategy)
+    selected = select_node(
+        get_registry().snapshot(),
+        settings.room.sfu_strategy,
+        params.max_participants,
+    )
     if selected is None:
         raise UnavailableError("no online sfu node")
     node = _node(selected.name)
@@ -118,6 +117,121 @@ async def create_room(session: AsyncSession, params: CreateRoomParams) -> JoinIn
     )
 
 
+def _room_info(meeting: Meeting) -> RoomInfo:
+    return RoomInfo(
+        room_num=meeting.room_num,
+        name=meeting.name,
+        status=meeting.status,
+        creator_id=meeting.creator_id,
+        sfu_id=meeting.sfu_id,
+        max_participants=meeting.max_participants,
+        attributes=_room_attributes(meeting),
+        scheduled_start=meeting.scheduled_start,
+        scheduled_end=meeting.scheduled_end,
+        actual_start=meeting.actual_start,
+        actual_end=meeting.actual_end,
+        created_at=meeting.created_at,
+    )
+
+
+def _as_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+async def _ensure_started(session: AsyncSession, meeting: Meeting) -> None:
+    """预约会议在首次入会时创建 LiveKit 房间并置为进行中。"""
+    if meeting.status == 1 and meeting.sfu_id:
+        return
+    if meeting.status == 2:
+        raise NotFoundError("room not found")
+    now = datetime.now(UTC)
+    start = _as_utc(meeting.scheduled_start)
+    if meeting.status == 0 and not meeting.allow_join_before_host and start is not None and now < start:
+        raise ForbiddenError("meeting has not started")
+
+    settings = get_settings()
+    selected = select_node(
+        get_registry().snapshot(),
+        settings.room.sfu_strategy,
+        meeting.max_participants,
+    )
+    if selected is None:
+        raise UnavailableError("no online sfu node")
+    node = _node(selected.name)
+    attributes = _room_attributes(meeting)
+    await livekit_service.create_room(
+        node,
+        meeting.room_num,
+        metadata=livekit_service.room_metadata(attributes.model_dump()),
+        empty_timeout=settings.room.empty_timeout,
+        max_participants=meeting.max_participants or settings.room.max_participants,
+    )
+    meeting.sfu_id = node.name
+    meeting.status = 1
+    meeting.actual_start = now
+    await session.commit()
+    await session.refresh(meeting)
+
+
+async def schedule_room(session: AsyncSession, params: ScheduleRoomParams) -> RoomInfo:
+    room_num = await _pick_room_num(session)
+    creator_id = params.creator_id or f"user-{secrets.token_hex(4)}"
+    meeting = Meeting(
+        room_num=room_num,
+        name=params.name,
+        password=params.password,
+        max_participants=params.max_participants,
+        attributes=params.attributes.model_dump(),
+        status=0,
+        creator_id=creator_id,
+        sfu_id="",
+        scheduled_start=params.scheduled_start,
+        scheduled_end=params.scheduled_end,
+        allow_join_before_host=params.allow_join_before_host,
+    )
+    session.add(meeting)
+    await session.commit()
+    await session.refresh(meeting)
+    return _room_info(meeting)
+
+
+async def list_rooms(session: AsyncSession, user_id: str = "") -> list[RoomInfo]:
+    statement = select(Meeting).where(Meeting.status != 2)
+    if user_id:
+        statement = statement.where(Meeting.creator_id == user_id)
+    meetings = await session.scalars(statement.order_by(Meeting.id.desc()))
+    return [_room_info(meeting) for meeting in meetings]
+
+
+async def cancel_scheduled_room(session: AsyncSession, params: CancelScheduleParams) -> bool:
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    if meeting is None or meeting.status != 0:
+        raise NotFoundError("scheduled room not found")
+    _require_host(meeting, params.user_id)
+    meeting.status = 2
+    meeting.actual_end = datetime.now(UTC)
+    await session.commit()
+    return True
+
+
+async def update_scheduled_room(session: AsyncSession, params: UpdateScheduleParams) -> RoomInfo:
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    if meeting is None or meeting.status != 0:
+        raise NotFoundError("scheduled room not found")
+    _require_host(meeting, params.user_id)
+    if params.name is not None:
+        meeting.name = params.name
+    if params.scheduled_start is not None:
+        meeting.scheduled_start = params.scheduled_start
+    if params.scheduled_end is not None:
+        meeting.scheduled_end = params.scheduled_end
+    await session.commit()
+    await session.refresh(meeting)
+    return _room_info(meeting)
+
+
 async def join_room(session: AsyncSession, params: JoinRoomParams) -> JoinInfo:
     meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
     if meeting is None or meeting.status == 2:
@@ -125,6 +239,7 @@ async def join_room(session: AsyncSession, params: JoinRoomParams) -> JoinInfo:
     if meeting.password and params.password != meeting.password:
         raise ForbiddenError("invalid room password")
 
+    await _ensure_started(session, meeting)
     node = _node(meeting.sfu_id)
     is_host = bool(params.user_id) and params.user_id == meeting.creator_id
     token = livekit_service.build_join_token(
@@ -152,8 +267,9 @@ async def close_room(session: AsyncSession, params: CloseRoomParams) -> bool:
     if meeting.creator_id and params.user_id != meeting.creator_id:
         raise ForbiddenError("only host can close room")
 
-    node = _node(meeting.sfu_id)
-    await livekit_service.delete_room(node, meeting.room_num)
+    if meeting.sfu_id:
+        node = _node(meeting.sfu_id)
+        await livekit_service.delete_room(node, meeting.room_num)
 
     meeting.status = 2
     meeting.actual_end = datetime.now(UTC)
@@ -165,16 +281,7 @@ async def get_room(session: AsyncSession, room_num: str) -> RoomInfo:
     meeting = await session.scalar(select(Meeting).where(Meeting.room_num == room_num))
     if meeting is None:
         raise NotFoundError("room not found")
-    return RoomInfo(
-        room_num=meeting.room_num,
-        name=meeting.name,
-        status=meeting.status,
-        creator_id=meeting.creator_id,
-        sfu_id=meeting.sfu_id,
-        max_participants=meeting.max_participants,
-        attributes=_room_attributes(meeting),
-        created_at=meeting.created_at,
-    )
+    return _room_info(meeting)
 
 
 async def finish_room_by_event(session: AsyncSession, room_num: str) -> None:
@@ -218,6 +325,30 @@ async def handle_participant_left(session: AsyncSession, room_num: str, identity
     if meeting is None or identity != meeting.creator_id:
         return None
     return await transfer_host(session, room_num)
+
+
+async def mute_participant(session: AsyncSession, params: MuteParticipantParams) -> bool:
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    if meeting is None:
+        raise NotFoundError("room not found")
+    _require_host(meeting, params.user_id)
+    node = _node(meeting.sfu_id)
+    await livekit_service.mute_participant_mic(node, meeting.room_num, params.target_id)
+    return True
+
+
+async def rename_participant(session: AsyncSession, params: RenameParticipantParams) -> bool:
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    if meeting is None:
+        raise NotFoundError("room not found")
+    if params.user_id != params.target_id:
+        _require_host(meeting, params.user_id)
+    name = params.name.strip()
+    if not name:
+        raise ConflictError("name is required")
+    node = _node(meeting.sfu_id)
+    await livekit_service.update_participant_name(node, meeting.room_num, params.target_id, name)
+    return True
 
 
 def room_attributes_dict(meeting: Meeting) -> dict[str, Any]:

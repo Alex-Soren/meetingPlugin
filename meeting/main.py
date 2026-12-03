@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
@@ -10,6 +13,17 @@ from meeting import __version__
 from meeting.api import auth, health, room, sfu, subtitle, summary
 from meeting.config import get_settings
 from meeting.core.errors import register_exception_handlers
+from meeting.services.registry import start_refresh_loop
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    task = await start_refresh_loop()
+    try:
+        yield
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
 
 def create_app() -> FastAPI:
@@ -19,6 +33,7 @@ def create_app() -> FastAPI:
         title="meetingPlugin MCS",
         version=__version__,
         description="纯会议系统控制面：房间/成员/主持人/字幕/纪要/SFU 池调度",
+        lifespan=lifespan,
     )
     app.state.settings = settings
     register_exception_handlers(app)

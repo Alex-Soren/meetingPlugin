@@ -9,6 +9,7 @@ export type JoinRoomParams = components['schemas']['JoinRoomParams']
 export type JoinInfo = components['schemas']['JoinInfo']
 export type RoomInfo = components['schemas']['RoomInfo']
 export type SummaryResult = components['schemas']['SummaryResult']
+export type ScheduleRoomParams = components['schemas']['ScheduleRoomParams']
 
 interface Envelope<T> {
   code: number
@@ -104,6 +105,29 @@ export async function removeParticipant(
   )
 }
 
+export async function muteParticipant(
+  roomNum: string,
+  userId: string,
+  targetId: string,
+): Promise<void> {
+  await request<Record<string, boolean>>(
+    '/mcs-api/room/muteParticipant',
+    jsonPost({ room_num: roomNum, user_id: userId, target_id: targetId }),
+  )
+}
+
+export async function renameParticipant(
+  roomNum: string,
+  userId: string,
+  targetId: string,
+  name: string,
+): Promise<void> {
+  await request<Record<string, boolean>>(
+    '/mcs-api/room/renameParticipant',
+    jsonPost({ room_num: roomNum, user_id: userId, target_id: targetId, name }),
+  )
+}
+
 export async function setSubtitle(
   roomNum: string,
   userId: string,
@@ -126,5 +150,35 @@ export async function generateSummary(roomNum: string, userId: string): Promise<
   return request<SummaryResult>(
     `/mcs-api/room/summary?room_num=${encodeURIComponent(roomNum)}`,
     jsonPost({ user_id: userId, generate: true }),
+  )
+}
+
+export async function scheduleRoom(
+  params: Partial<ScheduleRoomParams> & { scheduled_start: string },
+): Promise<RoomInfo> {
+  const { scheduled_start, ...rest } = params
+  const payload: ScheduleRoomParams = {
+    name: '',
+    password: '',
+    creator_id: '',
+    scheduled_end: null,
+    max_participants: 0,
+    allow_join_before_host: true,
+    ...rest,
+    scheduled_start,
+  }
+  return request<RoomInfo>('/mcs-api/room/scheduleRoom', jsonPost(payload))
+}
+
+export async function listRooms(userId = ''): Promise<RoomInfo[]> {
+  return request<RoomInfo[]>(
+    `/mcs-api/room/rooms?user_id=${encodeURIComponent(userId)}`,
+  )
+}
+
+export async function cancelScheduledRoom(roomNum: string, userId: string): Promise<void> {
+  await request<Record<string, boolean>>(
+    '/mcs-api/room/cancelScheduledRoom',
+    jsonPost({ room_num: roomNum, user_id: userId }),
   )
 }
