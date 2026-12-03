@@ -4,7 +4,7 @@
 
 ## 2026-12-03 · Phase 3 核心交互（第一批）
 
-**提交**：（待回填）
+**提交**：`16d69dc`（feat(meeting): Phase 3 核心交互与三路画质选择）。
 
 **更新**：
 - MCS：新增 `/room/transferHost`、`/room/muteAll`、`/room/removeParticipant`（主持人校验，DB 与 LiveKit attributes 同步）；livekit 封装补充静音麦克风/移除成员。
