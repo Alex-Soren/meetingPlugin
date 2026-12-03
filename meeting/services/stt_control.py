@@ -35,7 +35,7 @@ def _require_host(meeting: Meeting, user_id: str) -> None:
 async def _worker_request(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     base = get_settings().stt.worker_url.rstrip("/")
     try:
-        async with httpx.AsyncClient(timeout=15) as client:
+        async with httpx.AsyncClient(timeout=15, trust_env=False) as client:
             response = await client.request(method, f"{base}{path}", json=payload)
             if response.status_code == 404:
                 raise NotFoundError("stt worker: not found")

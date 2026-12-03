@@ -65,7 +65,7 @@ Docker Desktop 的 UDP 是用户态转发，媒体画质和延迟会打折。本
 ```bash
 # 重依赖（livekit rtc / funasr / sherpa / numpy）
 poetry install --with stt
-# 启动 worker（控制面 :8090，同时提供 /v1/jobs、/v1/summary）
+# 启动 worker（控制面 :18090，同时提供 /v1/jobs、/v1/summary）
 poetry run meeting stt
 ```
 

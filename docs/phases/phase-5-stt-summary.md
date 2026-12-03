@@ -35,7 +35,7 @@
 
 | 编号 | 结果 | 说明 |
 |---|---|---|
-| P5-01 | BLOCKED | worker 代码就绪（`meeting stt`，控制面 :8090），但本机未安装 `stt` 依赖，未实际启动 |
+| P5-01 | BLOCKED | worker 代码就绪（`meeting stt`，控制面 :18090），但本机未安装 `stt` 依赖，未实际启动 |
 | P5-02 | 待运行 | `TranscriptionReceived` 字幕条、interim/final 去重、说话人昵称已实现 |
 | P5-03 | 待运行 | 按 participant identity 标注说话人 |
 | P5-04 | 待运行 | 主持人开关写房间 metadata；成员经 `RoomMetadataChanged` 同步；新成员从 JoinInfo.attributes.subtitle 初始化 |

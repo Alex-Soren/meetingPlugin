@@ -61,9 +61,9 @@ class STTConfig(BaseModel):
     ollama_url: str = "http://localhost:11434"
     summary_model: str = "qwen2.5:3b"
     # worker 控制面（MCS 调 worker，worker 对外提供 /v1/jobs 与 /v1/summary）
-    worker_url: str = "http://127.0.0.1:8090"
+    worker_url: str = "http://127.0.0.1:18090"
     worker_host: str = "0.0.0.0"
-    worker_port: int = 8090
+    worker_port: int = 18090
     agent_identity: str = "stt-agent"
     language: str = "zh"
     punctuation: str = "ct-punc"

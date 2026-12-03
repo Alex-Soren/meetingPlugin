@@ -7,7 +7,7 @@
 **提交**：`cf911e2`（feat(stt): 实现 Phase 5 字幕与 AI 纪要）、`095021f`（fix(stt): 字幕启停先保证 worker 与房间状态一致）。
 
 **更新**：
-- STT worker：移植旧工程的 FunASR/sherpa 引擎、600ms 流式断句、ct-punc、隐藏参与者订阅、transcription 发布、Redis sink；同库双入口，`poetry run meeting stt` 启动控制面 :8090（`/v1/jobs`、`/v1/summary`）。
+- STT worker：移植旧工程的 FunASR/sherpa 引擎、600ms 流式断句、ct-punc、隐藏参与者订阅、transcription 发布、Redis sink；同库双入口，`poetry run meeting stt` 启动控制面 :18090（`/v1/jobs`、`/v1/summary`）。
 - MCS：实现 `/room/setSubtitle`（主持人校验、房间 metadata 同步、启停 worker、agent token 带 hidden/agent/can_subscribe）；`/room/summary` 代理 worker 生成/读取。
 - 前端：`TranscriptionReceived` 字幕条（移植旧 demo 去重逻辑）、房间级字幕开关同步（`RoomMetadataChanged`）、纪要面板（生成/读取/结构化展示）；Dock 新增「字幕」「纪要」。
 - 契约：`SummaryRequest.generate`；OpenAPI 与 TS 类型重新生成。

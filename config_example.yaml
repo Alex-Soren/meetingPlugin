@@ -39,9 +39,9 @@ stt:
   model_dir: "./models"
   ollama_url: "http://localhost:11434"
   summary_model: "qwen2.5:3b"
-  worker_url: "http://127.0.0.1:8090"   # MCS 调 worker 控制面
+  worker_url: "http://127.0.0.1:18090"  # MCS 调 worker 控制面
   worker_host: "0.0.0.0"
-  worker_port: 8090
+  worker_port: 18090
   agent_identity: "stt-agent"
   language: "zh"
   punctuation: "ct-punc"
