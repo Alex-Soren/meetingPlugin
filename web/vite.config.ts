@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
+    host: true,
     port: 8010,
     proxy: {
       '/mcs-api': 'http://127.0.0.1:18000',
