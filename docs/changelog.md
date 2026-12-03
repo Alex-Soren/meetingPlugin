@@ -2,6 +2,24 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-03 · 视频清晰度与本机原生 LiveKit
+
+**提交**：（待回填）
+
+**更新**：
+- 前端：采集钉 720p，simulcast 180/360/720，订阅端强制 `VideoQuality.HIGH`，`adaptiveStream=false`、`degradationPreference=maintain-resolution`；每路视频显示实际分辨率/丢包/发送端限制原因。
+- 部署：新增 `scripts/run_livekit_native.ps1`，自动检测 LAN IP 生成运行时配置并启动官方 Windows LiveKit；`deploy/livekit.native.yaml` 入 gitignore。
+- 文档：README 与 deploy 设计补充原生 LiveKit 调试方式。
+
+**新特性**：
+- 本机调试可绕开 Docker Desktop 的 UDP 用户态转发，媒体走 Windows 网络栈。
+
+**遗留**：
+- 其他设备/手机访问需把 `rtc.node_ip` 改为 LAN IP 并放行 Windows 防火墙。
+- Docker compose 仍是部署默认；本机原生只是调试路径。
+
+**验收**：待用户双窗口复测（远端清晰度、延迟、统计角标数值）。
+
 ## 2026-12-03 · Phase 2 会议核心
 
 **提交**：`0df6f75`（feat(mcs): 实现 Phase 2 会议核心）。

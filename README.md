@@ -43,6 +43,18 @@ poetry run uvicorn meeting.main:app --reload --host 0.0.0.0 --port 18000
 poetry run meeting stt
 ```
 
+## 本机原生 LiveKit（推荐本地调试）
+
+Docker Desktop 的 UDP 是用户态转发，媒体画质和延迟会打折。本机调试建议让 LiveKit 跑 **Windows 原生进程**（postgres/redis 仍用 compose）：
+
+1. 下载官方二进制并解压到 `%LOCALAPPDATA%\meetingPlugin\livekit\`：
+   `https://github.com/livekit/livekit/releases/download/v1.13.11/livekit_1.13.11_windows_amd64.zip`
+2. 停掉 compose 里的 livekit：`docker compose -f deploy/local/docker-compose.local.yml stop livekit`
+3. 启动：`powershell -File scripts/run_livekit_native.ps1`（自动检测 LAN IP，生成 `deploy/livekit.native.yaml`）
+4. MCS 的 `livekit.nodes` 仍指向 `localhost:7880`，无需改配置。
+
+注意：脚本用 LAN IP 作为 `rtc.node_ip`；仅本机测试也可 `-NodeIp 127.0.0.1`。首次运行如 Windows 防火墙弹窗，请允许 LiveKit。
+
 ## 常用验证命令
 
 ```bash

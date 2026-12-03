@@ -37,3 +37,11 @@
 ## 6. K8s（阶段 6）
 
 Helm chart：MCS/STT Deployment、LiveKit StatefulSet（headless Service 供发现）、Postgres/Redis 可用托管或 chart、HPA。
+
+## 7. 本机原生 LiveKit（开发调试）
+
+Docker Desktop 的 UDP 走用户态转发，媒体画质/延迟不如原生进程。本机调试推荐：
+
+- 下载官方 `livekit_1.13.11_windows_amd64.zip` 解压到 `%LOCALAPPDATA%\meetingPlugin\livekit\`。
+- 停 compose 的 livekit，运行 `scripts/run_livekit_native.ps1`：自动检测 LAN IP，基于 `deploy/livekit.yaml` 生成 `deploy/livekit.native.yaml`（redis 指向 `127.0.0.1:56379`、webhook 指向 `127.0.0.1:18000`）。
+- `deploy/livekit.native.yaml` 含本机 IP，已在 `.gitignore` 排除；compose 仍是部署默认。

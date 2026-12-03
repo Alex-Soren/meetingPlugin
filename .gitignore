@@ -16,6 +16,8 @@ config.yaml
 .env.*
 !.env.example
 !.env.dev.example
+# 原生 LiveKit 运行时配置（含本机 IP，由脚本生成）
+deploy/livekit.native.yaml
 
 # 运行时产物
 local_storage/

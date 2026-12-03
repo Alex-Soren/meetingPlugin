@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Room, RoomEvent, Track, VideoPresets, VideoQuality } from 'livekit-client'
+import {
+  LocalVideoTrack,
+  RemoteVideoTrack,
+  Room,
+  RoomEvent,
+  Track,
+  VideoPresets,
+  VideoQuality,
+} from 'livekit-client'
 import type {
   Participant,
   RemoteParticipant,
@@ -20,6 +28,7 @@ interface Tile {
 
 function VideoTile({ tile }: { tile: Tile }) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [stats, setStats] = useState('')
 
   useEffect(() => {
     const element = videoRef.current
@@ -32,9 +41,46 @@ function VideoTile({ tile }: { tile: Tile }) {
     }
   }, [tile.video])
 
+  useEffect(() => {
+    const track = tile.video
+    if (!track) {
+      return
+    }
+    let cancelled = false
+    const update = async () => {
+      try {
+        if (track instanceof RemoteVideoTrack) {
+          const stats = await track.getReceiverStats()
+          if (!cancelled && stats) {
+            setStats(
+              `${stats.frameWidth ?? '?'}x${stats.frameHeight ?? '?'} · lost ${stats.packetsLost ?? 0} · drop ${stats.framesDropped ?? 0}`,
+            )
+          }
+        } else if (track instanceof LocalVideoTrack) {
+          const layers = await track.getSenderStats()
+          const layer = layers.at(-1)
+          if (!cancelled && layer) {
+            setStats(
+              `${layer.frameWidth}x${layer.frameHeight}@${layer.framesPerSecond} · ${layer.qualityLimitationReason ?? 'ok'}`,
+            )
+          }
+        }
+      } catch {
+        // 统计失败不影响播放
+      }
+    }
+    void update()
+    const timer = window.setInterval(() => void update(), 2000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [tile.video])
+
   return (
     <div className="tile">
       <video ref={videoRef} autoPlay playsInline muted={tile.isLocal} />
+      {stats && <span className="tile-stats">{stats}</span>}
       <span className="tile-name">
         {tile.name}
         {tile.isHost ? ' · 主持人' : ''}
