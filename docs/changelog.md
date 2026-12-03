@@ -4,7 +4,7 @@
 
 ## 2026-12-03 · Phase 3 第二批：旧 UI 移植 + 设备检测 + 虚拟背景
 
-**提交**：（待回填）
+**提交**：`b6225af`（feat(web): 移植旧版玻璃 UI，新增设备检测与虚拟背景）。
 
 **更新**：
 - 前端移植旧 demo 的液态玻璃设计系统与首页/会中页布局：`glass.css`、`index.css`、`JoinMeetingPage.css`、`EmceePage.css`、`VideoTile.css`、`SettingsModal.css`、`DeviceCheck.css`、`MediaEffectsPanel.css` 与壁纸；antd 深色玻璃主题（`theme/tokens`）。
