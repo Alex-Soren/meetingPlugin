@@ -1,14 +1,22 @@
-"""SFU 节点路由：注册/心跳返回 ack（阶段 4 接入 Redis 注册表与池调度）。"""
+"""SFU 节点路由：注册/心跳/列表 + 官方 webhook 验签与事件处理。"""
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Request
+from livekit import api
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from meeting.config import get_settings
+from meeting.core.errors import UnauthorizedError
+from meeting.db.session import get_session
 from meeting.schemas.base import MeetingResponse
-from meeting.schemas.sfu import HeartbeatAck, RegisterNodeParams, SFUStatus
+from meeting.schemas.sfu import HeartbeatAck, RegisterNodeParams, SFUStatus, WebhookResult
+from meeting.services import room as room_service
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/mcs-api/sfu", tags=["sfu"])
 
@@ -37,3 +45,26 @@ async def list_nodes() -> MeetingResponse[list[SFUStatus]]:
         for node in get_settings().livekit.nodes
     ]
     return MeetingResponse(data=nodes)
+
+
+@router.post("/webhook", response_model=MeetingResponse[WebhookResult])
+async def webhook(request: Request, session: AsyncSession = Depends(get_session)) -> MeetingResponse[WebhookResult]:
+    """接收官方 LiveKit webhook：验签后处理 room_finished / participant_left。"""
+    body = (await request.body()).decode("utf-8")
+    auth_token = request.headers.get("Authorization", "")
+    settings = get_settings()
+    receiver = api.WebhookReceiver(api.TokenVerifier(settings.livekit.api_key, settings.livekit.api_secret))
+    try:
+        event = receiver.receive(body, auth_token)
+    except Exception as exc:  # noqa: BLE001 - 任何验签失败都按未授权处理
+        raise UnauthorizedError("invalid webhook signature") from exc
+
+    event_name = str(event.event)
+    room_name = event.room.name if event.room is not None else ""
+    logger.info("livekit webhook: event=%s room=%s", event_name, room_name)
+    if room_name:
+        if event_name == "room_finished":
+            await room_service.finish_room_by_event(session, room_name)
+        elif event_name == "participant_left" and event.participant is not None:
+            await room_service.handle_participant_left(session, room_name, event.participant.identity)
+    return MeetingResponse(data=WebhookResult(event=event_name))

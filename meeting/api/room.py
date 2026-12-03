@@ -1,31 +1,47 @@
-"""会议生命周期路由。阶段 2 落地；当前保留契约。"""
+"""会议生命周期路由（Phase 2 实现）。"""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from meeting.core.errors import NotImplementedYetError
+from meeting.db.session import get_session
 from meeting.schemas.base import MeetingResponse
-from meeting.schemas.room import CreateRoomParams, JoinInfo, JoinRoomParams, RoomInfo
+from meeting.schemas.room import (
+    CloseRoomParams,
+    CreateRoomParams,
+    JoinInfo,
+    JoinRoomParams,
+    RoomInfo,
+)
+from meeting.services import room as room_service
 
 router = APIRouter(prefix="/mcs-api/room", tags=["room"])
 
 
-@router.post("/fastRoom", response_model=MeetingResponse[RoomInfo], status_code=201)
-async def create_room(params: CreateRoomParams) -> MeetingResponse[RoomInfo]:
-    raise NotImplementedYetError("房间创建将在阶段 2 落地")
+@router.post("/fastRoom", response_model=MeetingResponse[JoinInfo], status_code=201)
+async def create_room(
+    params: CreateRoomParams, session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[JoinInfo]:
+    info = await room_service.create_room(session, params)
+    return MeetingResponse(data=info)
 
 
 @router.post("/joinRoom", response_model=MeetingResponse[JoinInfo])
-async def join_room(params: JoinRoomParams) -> MeetingResponse[JoinInfo]:
-    raise NotImplementedYetError("入会将在阶段 2 落地")
+async def join_room(params: JoinRoomParams, session: AsyncSession = Depends(get_session)) -> MeetingResponse[JoinInfo]:
+    info = await room_service.join_room(session, params)
+    return MeetingResponse(data=info)
 
 
 @router.post("/closeRoom", response_model=MeetingResponse[dict[str, bool]])
-async def close_room(room_num: str, user_id: str) -> MeetingResponse[dict[str, bool]]:
-    raise NotImplementedYetError("结束会议将在阶段 2 落地")
+async def close_room(
+    params: CloseRoomParams, session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[dict[str, bool]]:
+    closed = await room_service.close_room(session, params)
+    return MeetingResponse(data={"closed": closed})
 
 
 @router.get("/roomInfo", response_model=MeetingResponse[RoomInfo])
-async def room_info(room_num: str) -> MeetingResponse[RoomInfo]:
-    raise NotImplementedYetError("房间查询将在阶段 2 落地")
+async def room_info(room_num: str, session: AsyncSession = Depends(get_session)) -> MeetingResponse[RoomInfo]:
+    info = await room_service.get_room(session, room_num)
+    return MeetingResponse(data=info)

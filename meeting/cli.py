@@ -79,3 +79,20 @@ def sync_skills() -> None:
 def print_config() -> None:
     """打印完整配置（调试用，会含敏感项，勿在公共环境执行）。"""
     typer.echo(json.dumps(load_settings().model_dump(), ensure_ascii=False, indent=2))
+
+
+@app.command("create-user")
+def create_user(username: str, password: str, role: str = "member") -> None:
+    """创建或重置用户（JWT 鉴权用）。"""
+    import asyncio
+
+    from meeting.db.session import get_session_factory
+    from meeting.services.auth import upsert_user
+
+    async def _run() -> None:
+        factory = get_session_factory()
+        async with factory() as session:
+            user = await upsert_user(session, username, password, role)
+            typer.echo(f"user upserted: {user.username} role={user.role}")
+
+    asyncio.run(_run())

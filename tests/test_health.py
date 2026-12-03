@@ -17,14 +17,18 @@ def test_openapi_contains_contract(client: TestClient) -> None:
     assert "/health" in paths
     assert "/mcs-api/room/fastRoom" in paths
     assert "/mcs-api/room/joinRoom" in paths
+    assert "/mcs-api/room/closeRoom" in paths
     assert "/mcs-api/room/setSubtitle" in paths
     assert "/mcs-api/room/summary" in paths
     assert "/mcs-api/sfu/heartbeat" in paths
+    assert "/mcs-api/sfu/webhook" in paths
+    assert "/mcs-api/auth/token" in paths
 
 
-def test_room_stub_returns_501(client: TestClient) -> None:
-    resp = client.post("/mcs-api/room/fastRoom", json={"name": "demo"})
-    assert resp.status_code == 501
-    body = resp.json()
-    assert body["success"] is False
-    assert body["code"] == 501
+def test_webhook_rejects_bad_signature(client: TestClient) -> None:
+    resp = client.post(
+        "/mcs-api/sfu/webhook",
+        json={"event": "room_finished"},
+        headers={"Authorization": "bad-token"},
+    )
+    assert resp.status_code == 401

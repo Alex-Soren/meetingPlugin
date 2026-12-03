@@ -48,4 +48,4 @@
 
 ## 交付记录
 
-（由 acceptance-check 在验收时追加。）
+**2026-12-03 · Phase 2**：W1–W5 PASS（`npm install` / `npm run build` / `tsc --noEmit` / 健康检查 UI；`livekit-client` 钉选 2.9.9）。W6–W8 MANUAL：双浏览器音视频、屏幕共享、离开/结束待人工走查。

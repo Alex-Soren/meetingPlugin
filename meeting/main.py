@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import FastAPI
 
 from meeting import __version__
@@ -11,6 +13,7 @@ from meeting.core.errors import register_exception_handlers
 
 
 def create_app() -> FastAPI:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = get_settings()
     app = FastAPI(
         title="meetingPlugin MCS",

@@ -24,4 +24,4 @@
 
 ## 交付记录
 
-（由 acceptance-check 在验收时追加。）
+**2026-12-03 · Phase 2**：C1–C5 PASS（OpenAPI 导出、openapi-typescript 7.13.0 生成、字段传播复验；`JoinInfo.is_host` 与 `WebhookResult` 已同步到 TS）。C6 保持人工评审（无手写平行 DTO）。

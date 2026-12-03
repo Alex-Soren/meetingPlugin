@@ -15,6 +15,12 @@ rtc:
 keys:
   devkey: dev-only-livekit-secret-0123456789
 
+webhook:
+  api_key: devkey
+  # MCS 在 Windows 宿主 18000；Docker Desktop 容器经 host.docker.internal 访问
+  urls:
+    - http://host.docker.internal:18000/mcs-api/sfu/webhook
+
 redis:
   address: redis:6379
 

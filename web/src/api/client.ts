@@ -1,14 +1,42 @@
 /**
- * MCS REST client。
- *
- * 阶段 2 起本目录由 contracts/openapi.yaml 生成（openapi-typescript），
- * 禁止手写与 Pydantic 模型平行的类型。当前仅保留骨架期的最小健康检查。
+ * MCS REST client。类型来自 contracts/openapi.yaml 生成物，禁止手写平行 DTO。
  */
+
+import type { components } from './schema'
+
+export type CreateRoomParams = components['schemas']['CreateRoomParams']
+export type JoinRoomParams = components['schemas']['JoinRoomParams']
+export type JoinInfo = components['schemas']['JoinInfo']
+export type RoomInfo = components['schemas']['RoomInfo']
+
+interface Envelope<T> {
+  code: number
+  success: boolean
+  msg: string
+  data?: T | null
+}
 
 export interface HealthInfo {
   status: string
   service: string
   version: string
+}
+
+function jsonPost(body: unknown): RequestInit {
+  return {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const resp = await fetch(path, init)
+  const body = (await resp.json()) as Envelope<T>
+  if (!resp.ok || !body.success || body.data == null) {
+    throw new Error(body.msg || `request failed: ${resp.status}`)
+  }
+  return body.data
 }
 
 export async function getHealth(): Promise<HealthInfo> {
@@ -17,4 +45,31 @@ export async function getHealth(): Promise<HealthInfo> {
     throw new Error(`health failed: ${resp.status}`)
   }
   return (await resp.json()) as HealthInfo
+}
+
+export async function createRoom(params: Partial<CreateRoomParams>): Promise<JoinInfo> {
+  const payload: CreateRoomParams = {
+    name: '',
+    password: '',
+    max_participants: 0,
+    creator_id: '',
+    allow_join_before_host: true,
+    ...params,
+  }
+  return request<JoinInfo>('/mcs-api/room/fastRoom', jsonPost(payload))
+}
+
+export async function joinRoom(params: JoinRoomParams): Promise<JoinInfo> {
+  return request<JoinInfo>('/mcs-api/room/joinRoom', jsonPost(params))
+}
+
+export async function closeRoom(roomNum: string, userId: string): Promise<void> {
+  await request<Record<string, boolean>>(
+    '/mcs-api/room/closeRoom',
+    jsonPost({ room_num: roomNum, user_id: userId }),
+  )
+}
+
+export async function getRoomInfo(roomNum: string): Promise<RoomInfo> {
+  return request<RoomInfo>(`/mcs-api/room/roomInfo?room_num=${encodeURIComponent(roomNum)}`)
 }

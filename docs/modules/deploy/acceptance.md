@@ -32,4 +32,4 @@
 
 ## 交付记录
 
-（由 acceptance-check 在验收时追加。）
+**2026-12-03 · Phase 2**：D1–D6 PASS（compose 校验、postgres/redis/livekit 健康、UDP mux + node_ip 说明、密钥不入库、restart 策略）。D7 应用镜像未构建（profile `app`）；D8 反代待 Phase 6。

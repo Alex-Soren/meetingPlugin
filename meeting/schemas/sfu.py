@@ -41,6 +41,11 @@ class HeartbeatAck(BaseModel):
     server_time: datetime | None = None
 
 
+class WebhookResult(BaseModel):
+    ok: bool = True
+    event: str = ""
+
+
 class RegisterNodeParams(BaseModel):
     name: str
     api_url: str

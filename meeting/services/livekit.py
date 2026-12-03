@@ -1,13 +1,22 @@
-"""官方 livekit-api 封装：入会 token 签发（零 fork，不持有全局密钥给客户端）。
-
-MCS 用 SFU 的 api_key/api_secret 签发短时 token；STT/前端只拿 token。
-"""
+"""官方 livekit-api 封装：房间/参与者管理与入会 token（零 fork）。"""
 
 from __future__ import annotations
 
+import logging
+from typing import Any
+
 from livekit import api
 
-from meeting.config import get_settings
+from meeting.config import LiveKitNode, get_settings
+
+logger = logging.getLogger(__name__)
+
+
+def find_node(sfu_id: str) -> LiveKitNode | None:
+    for node in get_settings().livekit.nodes:
+        if node.name == sfu_id:
+            return node
+    return None
 
 
 def build_join_token(
@@ -17,7 +26,10 @@ def build_join_token(
     name: str = "",
     can_publish: bool = True,
     hidden: bool = False,
+    is_host: bool = False,
+    attributes: dict[str, str] | None = None,
 ) -> str:
+    """签发入会 token；主持人额外带 room_admin 与 isHost 属性。"""
     settings = get_settings()
     token = api.AccessToken(settings.livekit.api_key, settings.livekit.api_secret)
     grants = api.VideoGrants(
@@ -26,6 +38,74 @@ def build_join_token(
         can_publish=can_publish,
         can_subscribe=True,
         hidden=hidden,
+        room_admin=is_host,
     )
     token.with_identity(identity).with_name(name or identity).with_grants(grants)
+    if attributes:
+        token.with_attributes(attributes)
     return token.to_jwt()
+
+
+def _client(node: LiveKitNode) -> api.LiveKitAPI:
+    settings = get_settings()
+    return api.LiveKitAPI(node.api_url, settings.livekit.api_key, settings.livekit.api_secret)
+
+
+async def create_room(
+    node: LiveKitNode,
+    name: str,
+    *,
+    metadata: str = "",
+    empty_timeout: int = 300,
+    max_participants: int = 0,
+) -> None:
+    client = _client(node)
+    try:
+        await client.room.create_room(
+            api.CreateRoomRequest(
+                name=name,
+                metadata=metadata,
+                empty_timeout=empty_timeout,
+                max_participants=max_participants,
+            )
+        )
+    finally:
+        await client.aclose()
+
+
+async def delete_room(node: LiveKitNode, name: str) -> None:
+    client = _client(node)
+    try:
+        await client.room.delete_room(api.DeleteRoomRequest(room=name))
+    except Exception:  # noqa: BLE001 - 房间可能已被空置回收
+        logger.warning("delete livekit room failed: %s", name, exc_info=True)
+    finally:
+        await client.aclose()
+
+
+async def list_participants(node: LiveKitNode, room: str) -> list[api.ParticipantInfo]:
+    client = _client(node)
+    try:
+        response = await client.room.list_participants(api.ListParticipantsRequest(room=room))
+        return list(response.participants)
+    finally:
+        await client.aclose()
+
+
+async def update_participant_attributes(
+    node: LiveKitNode, room: str, identity: str, attributes: dict[str, str]
+) -> None:
+    """服务端直接更新参与者 attributes（用于主持人转交）。"""
+    client = _client(node)
+    try:
+        request = api.UpdateParticipantRequest(room=room, identity=identity)
+        request.attributes.update(attributes)
+        await client.room.update_participant(request)
+    finally:
+        await client.aclose()
+
+
+def room_metadata(attributes: dict[str, Any]) -> str:
+    import json
+
+    return json.dumps(attributes, ensure_ascii=False)

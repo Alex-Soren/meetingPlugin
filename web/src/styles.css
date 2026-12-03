@@ -60,3 +60,119 @@ button.primary {
 button.primary:hover {
   background: #13b8a5;
 }
+
+button.secondary {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #2a3542;
+  background: transparent;
+  color: #cfd8e3;
+  cursor: pointer;
+}
+
+.health {
+  margin-left: 12px;
+  color: #9aa7b3;
+  font-size: 13px;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #9aa7b3;
+  font-size: 13px;
+}
+
+.form input {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #2a3542;
+  background: #0f1419;
+  color: #e8edf2;
+  font-size: 14px;
+}
+
+.meeting {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.meeting-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #222b35;
+  color: #cfd8e3;
+  font-size: 14px;
+}
+
+.grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  padding: 16px;
+  overflow: auto;
+}
+
+.tile {
+  position: relative;
+  min-height: 180px;
+  background: #0b0e12;
+  border: 1px solid #222b35;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.tile video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile-name {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 55%);
+  font-size: 12px;
+}
+
+.dock {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding: 14px;
+  border-top: 1px solid #222b35;
+}
+
+.dock button {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #2a3542;
+  background: #171d24;
+  color: #e8edf2;
+  cursor: pointer;
+}
+
+.dock button.danger {
+  background: #7a1f2b;
+  border-color: #7a1f2b;
+}

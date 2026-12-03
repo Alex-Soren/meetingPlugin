@@ -62,6 +62,15 @@ class STTConfig(BaseModel):
     summary_model: str = "qwen2.5:3b"
 
 
+class RoomConfig(BaseModel):
+    num_digits: int = 6
+    empty_timeout: int = 300
+    max_participants: int = 0
+    sfu_strategy: str = "concentrated"
+    auto_transfer_host: bool = True
+    allow_join_before_host: bool = True
+
+
 class StorageConfig(BaseModel):
     path: str = "./local_storage"
 
@@ -76,6 +85,7 @@ class Settings(BaseModel):
     redis: RedisConfig = Field(default_factory=RedisConfig)
     livekit: LiveKitConfig = Field(default_factory=LiveKitConfig)
     stt: STTConfig = Field(default_factory=STTConfig)
+    room: RoomConfig = Field(default_factory=RoomConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     security: SecurityConfig = Field(default_factory=SecurityConfig)
     timezone: str = "Asia/Shanghai"

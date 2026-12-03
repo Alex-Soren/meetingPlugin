@@ -40,6 +40,14 @@ stt:
   ollama_url: "http://localhost:11434"
   summary_model: "qwen2.5:3b"
 
+room:
+  num_digits: 6           # 会议号位数
+  empty_timeout: 300      # LiveKit 空房回收秒数
+  max_participants: 0     # 0 = 不限制
+  sfu_strategy: "concentrated"  # balanced | concentrated
+  auto_transfer_host: true      # 主持人掉线自动转交
+  allow_join_before_host: true
+
 storage:
   path: "./local_storage"
 

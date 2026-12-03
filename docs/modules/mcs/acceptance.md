@@ -49,4 +49,9 @@
 
 ## 交付记录
 
-（由 acceptance-check 在验收时追加：日期、环境、逐条结果、结论。）
+**2026-12-03 · Phase 2**：
+- M9 PASS：fastRoom 建房并落库（`sfu_id=sfu1`、`status=1`）。
+- M10 PASS：密码守卫单测通过；主持人/普通成员 token 的 `is_host` 正确。
+- M11 PASS：非主持人 closeRoom 403；主持人 closeRoom 后 `status=2`、LiveKit 房间删除。
+- M12 PASS：伪造签名 401；真实 LiveKit webhook（room_started）200 OK。
+- 浏览器时序（音视频/共享/主持人转交）MANUAL，见 `docs/phases/phase-2-meeting-core.md`。

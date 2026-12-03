@@ -2,6 +2,29 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-03 · Phase 2 会议核心
+
+**提交**：（待回填）
+
+**更新**：
+- MCS：实现 `fastRoom/joinRoom/closeRoom/roomInfo`、JWT 鉴权（`/auth/token` + CLI `create-user`）、官方 webhook 验签与事件处理；`livekit` 服务封装（create/delete/list/update attributes）；主持人掉线转交。
+- 前端：首页建房/入会；会议页（LiveKit 连接、本地/远端音视频、屏幕共享、离开/结束、主持人标识）。
+- 契约：`JoinInfo.is_host`、`WebhookResult`；OpenAPI 与 TS 类型重新生成。
+- 部署：`deploy/livekit.yaml` 增加 webhook 指向 MCS（`host.docker.internal:18000`）。
+
+**新特性**：
+- 端到端建房 → 入会 → 音视频 → 结束；非主持人关闭会议返回 403。
+- webhook 验签：伪造签名 401，真实 LiveKit 事件 200。
+- 主持人离开时服务端把最早入会成员提升为主持人（attributes `isHost` + DB `creator_id`）。
+
+**遗留**：
+- 浏览器双端音视频/屏幕共享/主持人转交时序待人工验收。
+- 预约会议、MCS 重启恢复演练未做。
+- 主持人权威仍以 `creator_id` 为准；JWT 鉴权已具备但会议端点尚未强制 Bearer。
+- 纪要/字幕仍为阶段 5。
+
+**验收**：P2-01/03/05/06/09 PASS；P2-02/04 MANUAL；P2-07/08 PARTIAL。详见 `docs/phases/phase-2-meeting-core.md`。
+
 ## 2026-12-03 · Phase 1 工程框架搭建
 
 **提交**：`2877f82`（feat(framework): 初始化 meetingPlugin 工程框架与验收体系）。

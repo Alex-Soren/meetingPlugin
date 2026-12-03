@@ -50,6 +50,7 @@ poetry run pytest
 poetry run ruff check .
 poetry run mypy meeting
 poetry run meeting config-check
+poetry run meeting create-user alice your-password host   # JWT 鉴权账号
 poetry run meeting export-openapi          # 导出 contracts/openapi.yaml
 ```
 

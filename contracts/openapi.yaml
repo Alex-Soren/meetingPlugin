@@ -79,7 +79,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MeetingResponse_RoomInfo_'
+                $ref: '#/components/schemas/MeetingResponse_JoinInfo_'
         '422':
           description: Validation Error
           content:
@@ -117,19 +117,12 @@ paths:
       - room
       summary: Close Room
       operationId: close_room_mcs_api_room_closeRoom_post
-      parameters:
-      - name: room_num
-        in: query
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseRoomParams'
         required: true
-        schema:
-          type: string
-          title: Room Num
-      - name: user_id
-        in: query
-        required: true
-        schema:
-          type: string
-          title: User Id
       responses:
         '200':
           description: Successful Response
@@ -232,6 +225,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeetingResponse_list_SFUStatus__'
+  /mcs-api/sfu/webhook:
+    post:
+      tags:
+      - sfu
+      summary: Webhook
+      description: 接收官方 LiveKit webhook：验签后处理 room_finished / participant_left。
+      operationId: webhook_mcs_api_sfu_webhook_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_WebhookResult_'
   /mcs-api/room/setSubtitle:
     post:
       tags:
@@ -316,6 +323,19 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
+    CloseRoomParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+      type: object
+      required:
+      - room_num
+      - user_id
+      title: CloseRoomParams
     CreateRoomParams:
       properties:
         name:
@@ -400,6 +420,10 @@ components:
           title: Token
         attributes:
           $ref: '#/components/schemas/RoomAttributes'
+        is_host:
+          type: boolean
+          title: Is Host
+          default: false
       type: object
       required:
       - room_num
@@ -507,6 +531,26 @@ components:
           - type: 'null'
       type: object
       title: MeetingResponse[SummaryResult]
+    MeetingResponse_WebhookResult_:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - $ref: '#/components/schemas/WebhookResult'
+          - type: 'null'
+      type: object
+      title: MeetingResponse[WebhookResult]
     MeetingResponse_dict_str__bool__:
       properties:
         code:
@@ -846,3 +890,15 @@ components:
       - msg
       - type
       title: ValidationError
+    WebhookResult:
+      properties:
+        ok:
+          type: boolean
+          title: Ok
+          default: true
+        event:
+          type: string
+          title: Event
+          default: ''
+      type: object
+      title: WebhookResult

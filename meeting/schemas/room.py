@@ -46,6 +46,7 @@ class JoinInfo(BaseModel):
     sfu_ws_url: str
     token: str
     attributes: RoomAttributes
+    is_host: bool = False
 
 
 class RoomInfo(BaseModel):
