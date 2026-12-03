@@ -60,15 +60,10 @@ async def set_subtitle(session: AsyncSession, params: SubtitleParams) -> bool:
     if node is None:
         raise UnavailableError("sfu node not found")
 
+    identity = f"stt-{meeting.room_num}"
     attributes = _attributes(meeting).model_dump()
     attributes["subtitle"] = params.enabled
-    meeting.attributes = attributes
-    await session.commit()
 
-    # 房间级状态：所有参会者通过 RoomMetadataChanged 同步显示/隐藏字幕。
-    await livekit_service.update_room_metadata(node, meeting.room_num, json.dumps(attributes, ensure_ascii=False))
-
-    identity = f"stt-{meeting.room_num}"
     if params.enabled:
         token = livekit_service.build_join_token(
             meeting.room_num,
@@ -79,6 +74,7 @@ async def set_subtitle(session: AsyncSession, params: SubtitleParams) -> bool:
             agent=True,
             attributes={"isHost": "false"},
         )
+        # 先确保 worker 启动成功，再写房间状态，避免“字幕已开但没人转写”。
         await _worker_request(
             "POST",
             "/v1/jobs",
@@ -90,8 +86,18 @@ async def set_subtitle(session: AsyncSession, params: SubtitleParams) -> bool:
                 "engine": get_settings().stt.engine,
             },
         )
+        meeting.attributes = attributes
+        await session.commit()
+        await livekit_service.update_room_metadata(node, meeting.room_num, json.dumps(attributes, ensure_ascii=False))
     else:
-        await _worker_request("DELETE", f"/v1/jobs/{meeting.room_num}")
+        meeting.attributes = attributes
+        await session.commit()
+        await livekit_service.update_room_metadata(node, meeting.room_num, json.dumps(attributes, ensure_ascii=False))
+        # 关闭优先保证房间状态；worker 停止失败只告警（可能已随房间关闭）。
+        try:
+            await _worker_request("DELETE", f"/v1/jobs/{meeting.room_num}")
+        except UnavailableError:
+            logger.warning("stop subtitle job failed room=%s", meeting.room_num)
     return params.enabled
 
 
