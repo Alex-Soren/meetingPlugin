@@ -28,12 +28,12 @@ meetingPlugin 是基于**官方 LiveKit（零 fork）**的纯会议系统：单 
 ## 3. 常用命令
 
 ```bash
-poetry install                 # 控制面依赖；--with stt 启用字幕重依赖
+poetry install                 # 控制面依赖；--extras stt 启用字幕重依赖
 poetry run alembic -c meeting/db/alembic.ini upgrade head
 poetry run uvicorn meeting.main:app --reload --port 18000
 poetry run meeting config-check
 poetry run meeting export-openapi
-poetry run meeting stt         # STT worker（需 --with stt）
+poetry run meeting stt         # STT worker（需 --extras stt）
 poetry run pytest
 poetry run ruff check .
 poetry run mypy meeting

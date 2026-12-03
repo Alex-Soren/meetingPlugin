@@ -3,18 +3,18 @@
 
 database:
   # 异步驱动（FastAPI 运行时）；本地 trust 认证无口令，生产改用密钥管理
-  url: "postgresql+asyncpg://meeting@localhost:55432/meeting"
+  url: "postgresql+asyncpg://meeting@127.0.0.1:55432/meeting"
   # 同步驱动（Alembic 迁移）
-  url_sync: "postgresql+psycopg2://meeting@localhost:55432/meeting"
+  url_sync: "postgresql+psycopg2://meeting@127.0.0.1:55432/meeting"
   pool_size: 10
   max_overflow: 5
 
 redis:
   # 运行时（房间/节点在线状态、转写流、号码池）
-  url: "redis://localhost:56379/0"
-  broker_url: "redis://localhost:56379/1"
-  backend_url: "redis://localhost:56379/2"
-  cache_url: "redis://localhost:56379/3"
+  url: "redis://127.0.0.1:56379/0"
+  broker_url: "redis://127.0.0.1:56379/1"
+  backend_url: "redis://127.0.0.1:56379/2"
+  cache_url: "redis://127.0.0.1:56379/3"
 
 livekit:
   # 与 deploy/livekit.yaml 的 keys 保持一致
@@ -35,7 +35,7 @@ livekit:
 
 stt:
   engine: "funasr"        # funasr | sherpa | auto
-  device: "cuda:0"        # CPU 兜底用 cpu
+  device: "cpu"           # 默认 CPU；装 CUDA 版 torch 后可改 cuda:0
   model_dir: "./models"
   ollama_url: "http://localhost:11434"
   summary_model: "qwen2.5:3b"
@@ -62,6 +62,7 @@ room:
   empty_timeout: 300      # LiveKit 空房回收秒数
   max_participants: 0     # 0 = 不限制
   sfu_strategy: "concentrated"  # balanced | concentrated
+  metrics_interval_sec: 10      # 拉取官方 RoomService 节点负载的周期
   auto_transfer_host: true      # 主持人掉线自动转交
   allow_join_before_host: true
 

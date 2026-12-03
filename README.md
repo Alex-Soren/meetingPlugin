@@ -29,7 +29,7 @@ pip install poetry
 poetry config virtualenvs.in-project true
 poetry env use /path/to/miniconda3/envs/py313/bin/python
 poetry install                            # 仅控制面依赖
-# poetry install --with stt               # 需要字幕/纪要 worker 时
+# poetry install --extras stt               # 需要字幕/纪要 worker 时
 
 # 3) 配置与迁移
 cp config_example.yaml config.yaml        # 按本机修改 database/redis/livekit
@@ -55,6 +55,8 @@ Docker Desktop 的 UDP 是用户态转发，媒体画质和延迟会打折。本
 
 注意：脚本用 LAN IP 作为 `rtc.node_ip`；仅本机测试也可 `-NodeIp 127.0.0.1`。首次运行如 Windows 防火墙弹窗，请允许 LiveKit。
 
+Windows 上 `localhost` 可能优先解析到 `::1`，而 Docker Desktop 只转发 IPv4，表现为 Redis/Postgres 连接长时间挂起。配置中后端服务地址统一写 `127.0.0.1`（`config_example.yaml` 已按此设置）。
+
 ## 虚拟背景资源
 
 - 人像分割模型 `web/public/track-processors/models/selfie_segmenter.tflite` 入库（约 250KB）。
@@ -64,7 +66,9 @@ Docker Desktop 的 UDP 是用户态转发，媒体画质和延迟会打折。本
 
 ```bash
 # 重依赖（livekit rtc / funasr / sherpa / numpy）
-poetry install --with stt
+poetry install --extras stt
+# FunASR 还需要 PyTorch（CPU 版示例；GPU 按 CUDA 版本安装）
+pip install torch --index-url https://download.pytorch.org/whl/cpu
 # 启动 worker（控制面 :18090，同时提供 /v1/jobs、/v1/summary）
 poetry run meeting stt
 ```

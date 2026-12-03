@@ -25,8 +25,8 @@ dependencies = [
     "livekit-api>=1.0,<2.0",
 ]
 
-# STT 重依赖单独成组：默认安装不拉 torch/funasr，控制面保持轻量。
-# 需要字幕/纪要 worker 时：poetry install --with stt
+# STT 重依赖作为可选 extra：默认安装不拉 torch/funasr。
+# 需要字幕/纪要 worker 时：poetry install --extras stt
 [project.optional-dependencies]
 stt = [
     "livekit>=1.0",
@@ -34,6 +34,7 @@ stt = [
     "modelscope>=1.20",
     "sherpa-onnx>=1.10",
     "numpy>=1.26",
+    "kaldi-native-fbank>=1.20",
 ]
 
 [project.scripts]

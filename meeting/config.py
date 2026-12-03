@@ -56,7 +56,8 @@ class LiveKitConfig(BaseModel):
 
 class STTConfig(BaseModel):
     engine: str = "funasr"
-    device: str = "cuda:0"
+    # 默认 CPU 保证开箱即用；安装 CUDA 版 torch 后可改为 cuda:0
+    device: str = "cpu"
     model_dir: str = "./models"
     ollama_url: str = "http://localhost:11434"
     summary_model: str = "qwen2.5:3b"
@@ -85,6 +86,7 @@ class RoomConfig(BaseModel):
     empty_timeout: int = 300
     max_participants: int = 0
     sfu_strategy: str = "concentrated"
+    metrics_interval_sec: int = 10
     auto_transfer_host: bool = True
     allow_join_before_host: bool = True
 

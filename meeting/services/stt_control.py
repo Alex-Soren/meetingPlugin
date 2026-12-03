@@ -32,10 +32,15 @@ def _require_host(meeting: Meeting, user_id: str) -> None:
         raise ForbiddenError("only host can perform this action")
 
 
-async def _worker_request(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+async def _worker_request(
+    method: str,
+    path: str,
+    payload: dict[str, Any] | None = None,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
     base = get_settings().stt.worker_url.rstrip("/")
     try:
-        async with httpx.AsyncClient(timeout=15, trust_env=False) as client:
+        async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
             response = await client.request(method, f"{base}{path}", json=payload)
             if response.status_code == 404:
                 raise NotFoundError("stt worker: not found")
@@ -86,14 +91,28 @@ async def set_subtitle(session: AsyncSession, params: SubtitleParams) -> bool:
                 "engine": get_settings().stt.engine,
             },
         )
+        try:
+            await livekit_service.update_room_metadata(
+                node, meeting.room_num, json.dumps(attributes, ensure_ascii=False)
+            )
+        except Exception as exc:  # noqa: BLE001 - 房间可能刚被回收
+            try:
+                await _worker_request("DELETE", f"/v1/jobs/{meeting.room_num}")
+            except UnavailableError:
+                pass
+            raise UnavailableError("room metadata update failed") from exc
         meeting.attributes = attributes
         await session.commit()
-        await livekit_service.update_room_metadata(node, meeting.room_num, json.dumps(attributes, ensure_ascii=False))
     else:
         meeting.attributes = attributes
         await session.commit()
-        await livekit_service.update_room_metadata(node, meeting.room_num, json.dumps(attributes, ensure_ascii=False))
-        # 关闭优先保证房间状态；worker 停止失败只告警（可能已随房间关闭）。
+        # 关闭优先保证房间状态；房间可能已被空置回收，metadata 更新失败只告警。
+        try:
+            await livekit_service.update_room_metadata(
+                node, meeting.room_num, json.dumps(attributes, ensure_ascii=False)
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("update room metadata failed (room gone?) room=%s", meeting.room_num)
         try:
             await _worker_request("DELETE", f"/v1/jobs/{meeting.room_num}")
         except UnavailableError:
@@ -109,5 +128,5 @@ async def generate_summary(session: AsyncSession, room_num: str, user_id: str, g
         raise ForbiddenError("user_id is required")
 
     if generate:
-        return await _worker_request("POST", f"/v1/summary/{room_num}", {})
+        return await _worker_request("POST", f"/v1/summary/{room_num}", {}, timeout=300.0)
     return await _worker_request("GET", f"/v1/summary/{room_num}")

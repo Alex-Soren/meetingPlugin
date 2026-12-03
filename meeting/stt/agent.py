@@ -9,7 +9,7 @@ import uuid
 from collections.abc import Callable
 
 import numpy as np
-from livekit import rtc  # type: ignore[attr-defined]
+from livekit import rtc
 
 from .engines import ASRSession, build_punctuation, build_session, preload_engine
 from .settings import STTSettings

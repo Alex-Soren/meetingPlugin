@@ -2,7 +2,7 @@
 
 `poetry run meeting stt` 或 console script `meeting-worker`：
 启动控制 API（/v1/jobs、/v1/summary）+ 纪要空闲 worker。
-重依赖（livekit rtc / funasr / sherpa）需 `poetry install --with stt`。
+重依赖（livekit rtc / funasr / sherpa）需 `poetry install --extras stt`。
 """
 
 from __future__ import annotations

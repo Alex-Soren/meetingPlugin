@@ -1000,7 +1000,7 @@ files = [
     {file = "colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"},
     {file = "colorama-0.4.6.tar.gz", hash = "sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44"},
 ]
-markers = {main = "extra == \"stt\" and platform_system == \"Windows\" or sys_platform == \"win32\"", dev = "sys_platform == \"win32\""}
+markers = {main = "platform_system == \"Windows\" and extra == \"stt\" or sys_platform == \"win32\"", dev = "sys_platform == \"win32\""}
 
 [package.source]
 type = "legacy"
@@ -1099,7 +1099,7 @@ files = [
 
 [package.dependencies]
 cffi = [
-    {version = ">=2.0.0", markers = "python_full_version < \"3.15.0\" and platform_python_implementation != \"PyPy\""},
+    {version = ">=2.0.0", markers = "platform_python_implementation != \"PyPy\""},
     {version = ">=2.1.1", markers = "python_full_version >= \"3.15.0\" and platform_python_implementation != \"PyPy\""},
 ]
 
@@ -1562,7 +1562,7 @@ description = "Fast transfer of large files with the Hugging Face Hub."
 optional = true
 python-versions = ">=3.8"
 groups = ["main"]
-markers = "extra == \"stt\" and (platform_machine == \"x86_64\" or platform_machine == \"amd64\" or platform_machine == \"AMD64\" or platform_machine == \"arm64\" or platform_machine == \"ARM64\" or platform_machine == \"aarch64\")"
+markers = "(platform_machine == \"x86_64\" or platform_machine == \"amd64\" or platform_machine == \"AMD64\" or platform_machine == \"arm64\" or platform_machine == \"ARM64\" or platform_machine == \"aarch64\") and extra == \"stt\""
 files = [
     {file = "hf_xet-1.8.0-cp314-cp314t-macosx_10_12_x86_64.whl", hash = "sha256:c74e3751cbcdae9222c5170e8d788e83201a03dc5e5f4308a20f17a5b6023b56"},
     {file = "hf_xet-1.8.0-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:56735c2d4f416d7473fc986586b26a8756e067832ca4b7fdaad32a0d6f2ce740"},
@@ -1625,7 +1625,7 @@ description = "A minimal low-level HTTP client."
 optional = true
 python-versions = ">=3.11"
 groups = ["main"]
-markers = "extra == \"stt\" and sys_platform != \"emscripten\""
+markers = "sys_platform != \"emscripten\" and extra == \"stt\""
 files = [
     {file = "httpcore2-2.17.0-py3-none-any.whl", hash = "sha256:72e3674317e5d6bdfc4ca5ea52e4b05302b0b185f95eecfb7dd9399230c51a6f"},
     {file = "httpcore2-2.17.0.tar.gz", hash = "sha256:cf652b1f8e892ada4ab189b395c444ca3afbea4cb9a05f9a8359431228c0d040"},
@@ -1849,7 +1849,7 @@ description = "httpx2 transports for Emscripten/Pyodide, backed by the JavaScrip
 optional = true
 python-versions = ">=3.12"
 groups = ["main"]
-markers = "sys_platform == \"emscripten\" and extra == \"stt\""
+markers = "extra == \"stt\" and sys_platform == \"emscripten\""
 files = [
     {file = "httpx2_jsfetch-1.0-py3-none-any.whl", hash = "sha256:cb916b707601e69a07721aabc8f3f6659be3a6893bc1ff5c6f9e02241df2da32"},
     {file = "httpx2_jsfetch-1.0.tar.gz", hash = "sha256:70a0e3eabfef7cce5ad9c629f7d01ca05e418f586646f4ddf14782e4c1454c60"},
@@ -2072,6 +2072,95 @@ cloudpickle = ">=3.0"
 [package.extras]
 docs = ["distributed", "lz4", "matplotlib", "numpy", "numpydoc", "pandas", "psutil", "pydata-sphinx-theme", "sphinx", "sphinx-copybutton", "sphinx-design", "sphinx-gallery", "tqdm"]
 test = ["distributed", "lz4", "memory_profiler", "numpy", "pytest", "pytest-asyncio", "pytest-cov", "pytest-run-parallel", "pytest-timeout", "threadpoolctl"]
+
+[package.source]
+type = "legacy"
+url = "https://mirrors.aliyun.com/pypi/simple"
+reference = "aliyun"
+
+[[package]]
+name = "kaldi-native-fbank"
+version = "1.23.3"
+description = ""
+optional = true
+python-versions = ">=3.8.0"
+groups = ["main"]
+markers = "extra == \"stt\""
+files = [
+    {file = "kaldi_native_fbank-1.23.3-cp310-cp310-macosx_10_15_x86_64.whl", hash = "sha256:6df69f8e9f377b5db75a10f77c31194f6962f7cedd827c123f739313e67c83ef"},
+    {file = "kaldi_native_fbank-1.23.3-cp310-cp310-macosx_10_9_universal2.whl", hash = "sha256:1c76a071996963b0cf3bd8a161cd8c4ec867a3da302d34ef57d792610e94638e"},
+    {file = "kaldi_native_fbank-1.23.3-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:6dc25d8bebbd5f6358200bc7cf98f56a0d33ae81413e845ee1f990aaad445ec3"},
+    {file = "kaldi_native_fbank-1.23.3-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:4011ade62ee3554ddd0e1a93265c6a8a4661ed22107521e70535d9a571aa2d0e"},
+    {file = "kaldi_native_fbank-1.23.3-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:5ce16ea139d3ca3a7338166dc42903e76aa514cade0524bb65887284cf8eb67e"},
+    {file = "kaldi_native_fbank-1.23.3-cp310-cp310-manylinux_2_34_armv7l.manylinux_2_35_armv7l.whl", hash = "sha256:b28265621ffbf845006944436aa5cc57bf083fd2fb1b9296c16ba03239ce7466"},
+    {file = "kaldi_native_fbank-1.23.3-cp310-cp310-win32.whl", hash = "sha256:8efdcd900482b7a8172db342dd6e0bf0008c75a4c0b64a6c1c30f8336e54a3f9"},
+    {file = "kaldi_native_fbank-1.23.3-cp310-cp310-win_amd64.whl", hash = "sha256:256f1b2031da74eab6a3cbbd2ef64e8c759dc82b6296f7937d3a5c2c5f641f8b"},
+    {file = "kaldi_native_fbank-1.23.3-cp311-cp311-macosx_10_15_x86_64.whl", hash = "sha256:38ca53fe81e19d7425a9bc5f9cd84bfdcbdb6914c7b0926078d9d2ee1f8d4e23"},
+    {file = "kaldi_native_fbank-1.23.3-cp311-cp311-macosx_10_9_universal2.whl", hash = "sha256:450fece1803b8962e17c4fae80cedba22536912fe7af9ec2d19b723b93ab080b"},
+    {file = "kaldi_native_fbank-1.23.3-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:b84fe10ea113ea89a063b8a498a3957ce3d8fc2cfdcf01152f7b1714507c15d8"},
+    {file = "kaldi_native_fbank-1.23.3-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:4e81dace0f08d94c727ce525bea05b0cd8ec9938790aecb58a985548a803616b"},
+    {file = "kaldi_native_fbank-1.23.3-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f4122dfa5825e5c6e0ea7e48ff085667c579c34239d1eeed76a953042cda4d14"},
+    {file = "kaldi_native_fbank-1.23.3-cp311-cp311-manylinux_2_34_armv7l.manylinux_2_35_armv7l.whl", hash = "sha256:64a26a1d2262071c9da8aab9f441385bda1740d3588d8c6b80fa1e9c10c8a6bc"},
+    {file = "kaldi_native_fbank-1.23.3-cp311-cp311-win32.whl", hash = "sha256:33ae27acaec4036076083722d5aa03e3701be00eb0196d7bbe16ca08cb01d70f"},
+    {file = "kaldi_native_fbank-1.23.3-cp311-cp311-win_amd64.whl", hash = "sha256:dec7b25f96d663eb1d39100fa1812f739f244564c717e0eb359b24d188597483"},
+    {file = "kaldi_native_fbank-1.23.3-cp311-cp311-win_arm64.whl", hash = "sha256:8532ee67223d29d442806c8dfdddc4a91ff1c6d3693250cd9abd180e658a7809"},
+    {file = "kaldi_native_fbank-1.23.3-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:5c3aeb82ec77bdab65ad328c30b5f67db592df7c951ccd4143c3d9b653c5069b"},
+    {file = "kaldi_native_fbank-1.23.3-cp312-cp312-macosx_10_15_x86_64.whl", hash = "sha256:237be1d5ef2873ed7035c8d18f4a91d7dd63b56db5cd2136814613ef3f3ddca4"},
+    {file = "kaldi_native_fbank-1.23.3-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:c3270c8b93636717964e15dc6144fe620cab345ba0348b6b8086a3967478ec14"},
+    {file = "kaldi_native_fbank-1.23.3-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:6156694b9705814c5b923f14f1523c3c7182ff10408ae77b2ec2cc8a7eb28e3a"},
+    {file = "kaldi_native_fbank-1.23.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d9df921b59621faeeeea91bf9241d1efca6256bc8774a2801b0ff5d78147a78d"},
+    {file = "kaldi_native_fbank-1.23.3-cp312-cp312-manylinux_2_34_armv7l.manylinux_2_35_armv7l.whl", hash = "sha256:f8a66c54aa5da4dc1e319b56c01108461ca82b5628e0acda1362854d8024d239"},
+    {file = "kaldi_native_fbank-1.23.3-cp312-cp312-win32.whl", hash = "sha256:40ad78787626c279ee38056af97cc577518c3818dc1ef0e655f2772a511c018f"},
+    {file = "kaldi_native_fbank-1.23.3-cp312-cp312-win_amd64.whl", hash = "sha256:078b0b05925212ac43d1dc6a47af16f3a27c56bcd11f718a52d3943e4fbe174f"},
+    {file = "kaldi_native_fbank-1.23.3-cp312-cp312-win_arm64.whl", hash = "sha256:7174701081162de9d89f2c1b178e1f55837399b14eba643c8242b7b751ba7c91"},
+    {file = "kaldi_native_fbank-1.23.3-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:8bd3b9de4aa4d00576f0a2426dc3bc7c4b751c80ebe8a27f1eedaf6323c3982d"},
+    {file = "kaldi_native_fbank-1.23.3-cp313-cp313-macosx_10_15_x86_64.whl", hash = "sha256:373308fb6e580ec40e3fb11e052d573759bbda7c40f8fe168b42a81700894e2c"},
+    {file = "kaldi_native_fbank-1.23.3-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:af7c2dbeda7993de1457a5e69f7ff2dd890b072ac61be716d9dd2a672042c666"},
+    {file = "kaldi_native_fbank-1.23.3-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:f39e46a60b710ae9d449819d7f8da76c63c840b96d2778eb4456ce8b7a5d6a2b"},
+    {file = "kaldi_native_fbank-1.23.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:434f17a14dcd1ee623e07ff5fb8fb1e9bade28c26eca498243460c103e9a0d9e"},
+    {file = "kaldi_native_fbank-1.23.3-cp313-cp313-manylinux_2_34_armv7l.manylinux_2_35_armv7l.whl", hash = "sha256:1d1f8a6051e5c97223bd3028cf512b7333d86e986f51f8157616d5147e1d63be"},
+    {file = "kaldi_native_fbank-1.23.3-cp313-cp313-win32.whl", hash = "sha256:03cc3920acaa7ae60239a859739ca2d1c36731960cfe414f4ce5bed342c435c1"},
+    {file = "kaldi_native_fbank-1.23.3-cp313-cp313-win_amd64.whl", hash = "sha256:e8d1d06e1fd9f872c3055b3b014686a84139781d9372c7e62c178c40aca4bf81"},
+    {file = "kaldi_native_fbank-1.23.3-cp313-cp313-win_arm64.whl", hash = "sha256:83afef5c6700669735f1001a83cdd38f4bccb8e5aa72f1878419042e58e12a75"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-android_24_arm64_v8a.whl", hash = "sha256:9daae4c0961acaed820bd8695d2f0e0c1caa870cb4aa36269c98741ff5af8136"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-android_24_armeabi_v7a.whl", hash = "sha256:85cc09accd9fe2b682e28ed6d7dc3451112b4f2e593577505dcd071c260954de"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-android_24_x86_64.whl", hash = "sha256:a2cad357e46c202fd5054758635fc772bebe43f41e1a1c5f993b7d326af4019c"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:d5e303d0f9331d2f263d77990c89948d289f3393de5a756f47f61aebe148ff38"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:5268b17a707a1b468ae8642c582998759a52ac4f9005e6bb2676fd1cf281942c"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:c043aa56c4ea43be751f45d21d9efc142692ee0c569387e513a68cf1ef930b5f"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:00edf16b88922206f5b481e86e5ed8a163788a00781c8b0219bd0f216bbb8680"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:8e50b28f28cbec980c5aaf93ba97afc1e3e5b9af3e617dde28fa15bb1501ce0d"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-manylinux_2_34_armv7l.manylinux_2_35_armv7l.whl", hash = "sha256:b2e10796d490410415eaee20e8b3ad7529895bb323cce04b2e87c7cf2e9c6881"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-win32.whl", hash = "sha256:12a6d1d72f57bbad1dc849be1ff89dce9747f35cd582bdee1aafe3b58e5a47e4"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-win_amd64.whl", hash = "sha256:a997210b310bc71723d7fa75b988bcb259b16edea78f514bbc404e7cb187149a"},
+    {file = "kaldi_native_fbank-1.23.3-cp314-cp314-win_arm64.whl", hash = "sha256:fca78ff02ab07f7fc69ff76f94cb02d548b7e8e2b93d876f793a080d54b1ea07"},
+    {file = "kaldi_native_fbank-1.23.3-cp315-cp315-macosx_10_15_universal2.whl", hash = "sha256:d59391ce0740c9aae278b254c34991b82607f9a92d4eb5a52afcdb0e969d185f"},
+    {file = "kaldi_native_fbank-1.23.3-cp315-cp315-macosx_10_15_x86_64.whl", hash = "sha256:eaa9ccbbffc7fdb42cae34ccfdda9033f99b589927e2dd3e02fb65e09e4d2e3b"},
+    {file = "kaldi_native_fbank-1.23.3-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:0194c0020fae36aaa8bb592b3fa196e993318a791ed74eaa8fecb15afe242c48"},
+    {file = "kaldi_native_fbank-1.23.3-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:f217091b577bbed062d3779cd6e28a3fbeede5e22ab5ec0badfc5449b3c0ca63"},
+    {file = "kaldi_native_fbank-1.23.3-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:99ecc08aac7bfed744c28c2a09360a11f2b2969d4e63b47f5c0446690bc70204"},
+    {file = "kaldi_native_fbank-1.23.3-cp315-cp315-manylinux_2_34_armv7l.manylinux_2_35_armv7l.whl", hash = "sha256:ddb0c40eaa993edcfd8f49bfcd8d1121bf4b2a8a0589f1a5bec2086de956a0b0"},
+    {file = "kaldi_native_fbank-1.23.3-cp315-cp315-win32.whl", hash = "sha256:d121c4afb61c6153647c5eca5ad451f3ae72c76190c96f6c44bbd2b3fcd13d7a"},
+    {file = "kaldi_native_fbank-1.23.3-cp315-cp315-win_amd64.whl", hash = "sha256:8272d966bc4c1e9e18643e07ebae51a32ec3be283e216641de688ab4c0a8ac38"},
+    {file = "kaldi_native_fbank-1.23.3-cp315-cp315-win_arm64.whl", hash = "sha256:146b9f8496ace71aa866513cb2cd12867ffcaa1a6ea1102fa7991af337ae91e6"},
+    {file = "kaldi_native_fbank-1.23.3-cp38-cp38-macosx_10_15_x86_64.whl", hash = "sha256:d920e5f59bae7f67a8e8a1fbac8c539dde87e83433447154ceafc89a33ef1829"},
+    {file = "kaldi_native_fbank-1.23.3-cp38-cp38-macosx_10_9_universal2.whl", hash = "sha256:abab667d8d6028aed5cb5578805fbe4442b4e0e72e0e24d209b6fa9e864b56ce"},
+    {file = "kaldi_native_fbank-1.23.3-cp38-cp38-macosx_11_0_arm64.whl", hash = "sha256:c3a4851f0c12ef2faa304806444f6c9a7fad5d2ae7ac302ccb93da606c5b0ab0"},
+    {file = "kaldi_native_fbank-1.23.3-cp38-cp38-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:deeb3585651e697998566bbd4254569eedafc7efe4fa5a9064904e78b9f00341"},
+    {file = "kaldi_native_fbank-1.23.3-cp38-cp38-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:68ac9866465e022d7437ee9ef98e581d5a02bfe8055bd45a151851e95cf63cc2"},
+    {file = "kaldi_native_fbank-1.23.3-cp38-cp38-manylinux_2_34_armv7l.manylinux_2_35_armv7l.whl", hash = "sha256:1854c9d3ad7e3c727075fd488b7ab17dbeaffa359378c4ee1dfdc90583cad9e4"},
+    {file = "kaldi_native_fbank-1.23.3-cp38-cp38-win32.whl", hash = "sha256:9169ed871e65519cae1aece1c0031b7f8fd93448432c8522c4fca4454d5aed5b"},
+    {file = "kaldi_native_fbank-1.23.3-cp38-cp38-win_amd64.whl", hash = "sha256:7b3173fb2e7a03a8a1c0f770c6fe9c5fa4019f7036d59895fae963a24c3d9b10"},
+    {file = "kaldi_native_fbank-1.23.3-cp39-cp39-macosx_10_15_x86_64.whl", hash = "sha256:52c567990392a5e9da2844317eb2b405343517ed2cd3dc490e07bee7d0cd0051"},
+    {file = "kaldi_native_fbank-1.23.3-cp39-cp39-macosx_10_9_universal2.whl", hash = "sha256:4cf7d1256128c0d98fbca5540f6f268a974fdd5eb23542b439491cc4df573b3b"},
+    {file = "kaldi_native_fbank-1.23.3-cp39-cp39-macosx_11_0_arm64.whl", hash = "sha256:8e80d17b6eaec447223479f403a110337af33603d6519ed24eb973cd0832fcf9"},
+    {file = "kaldi_native_fbank-1.23.3-cp39-cp39-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:6e45e457d1038e555dbcc94db569eea239718ec6458d7d3fd3c154552cc7e163"},
+    {file = "kaldi_native_fbank-1.23.3-cp39-cp39-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:0ddbae620ca4694b38240b387bb0da3645313d3e239bff6570d0269e12464bef"},
+    {file = "kaldi_native_fbank-1.23.3-cp39-cp39-manylinux_2_34_armv7l.manylinux_2_35_armv7l.whl", hash = "sha256:6f7cb2f5cd0c9c9d1815b5797004d32c49a58fc898d8dfa0a7f474d3a25bff89"},
+    {file = "kaldi_native_fbank-1.23.3-cp39-cp39-win32.whl", hash = "sha256:7ccee9a50d29e0897aef1d34cc5896d074dfdb5c19ccc86599699e80ac3c1114"},
+    {file = "kaldi_native_fbank-1.23.3-cp39-cp39-win_amd64.whl", hash = "sha256:481fdccab79c0732cb623fa30595ee8231a19f9cadb85c6ce03497d02b1a4749"},
+    {file = "kaldi_native_fbank-1.23.3.tar.gz", hash = "sha256:af54eb91319c28f1a6ed37b15ff1bbb9006438a990bae040bb0c51d2c650f8b8"},
+]
 
 [package.source]
 type = "legacy"
@@ -5716,7 +5805,7 @@ description = "Verify certificates using native system trust stores"
 optional = true
 python-versions = ">= 3.10"
 groups = ["main"]
-markers = "extra == \"stt\" and sys_platform != \"emscripten\""
+markers = "sys_platform != \"emscripten\" and extra == \"stt\""
 files = [
     {file = "truststore-0.10.5-py3-none-any.whl", hash = "sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c"},
     {file = "truststore-0.10.5.tar.gz", hash = "sha256:30d36967ccaded5cbb38d602c433f53600036c79d502f4533a49b60a03bbefcd"},
@@ -5958,7 +6047,7 @@ description = "Fast implementation of asyncio event loop on top of libuv"
 optional = false
 python-versions = ">=3.8.1"
 groups = ["main"]
-markers = "platform_python_implementation != \"PyPy\" and sys_platform != \"win32\" and sys_platform != \"cygwin\""
+markers = "sys_platform != \"win32\" and sys_platform != \"cygwin\" and platform_python_implementation != \"PyPy\""
 files = [
     {file = "uvloop-0.23.0-cp310-cp310-macosx_10_9_universal2.whl", hash = "sha256:ce17bc317d089f361b33521654c13e30eacfd3d2034fd34e613ca9c51c969686"},
     {file = "uvloop-0.23.0-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:53c2c5d7e2024e46776c2d90e6c637d01102126b61aaf5faa5edaf05f8b5722a"},
@@ -6436,9 +6525,9 @@ url = "https://mirrors.aliyun.com/pypi/simple"
 reference = "aliyun"
 
 [extras]
-stt = ["funasr", "livekit", "modelscope", "numpy", "sherpa-onnx"]
+stt = ["funasr", "kaldi-native-fbank", "livekit", "modelscope", "numpy", "sherpa-onnx"]
 
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<4.0"
-content-hash = "f5e65e995cd03b70e59b4095386d057a18a8e9e81b00a549b6bb5a1ee81593f1"
+content-hash = "34a0d76b14a81fd5746b7240b8ba67a403bc5a58651d6334b741a22be9f7ec08"

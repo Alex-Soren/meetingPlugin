@@ -34,7 +34,12 @@ async def _meeting(session: AsyncSession) -> Meeting:
 def fake_worker(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, dict[str, Any] | None]]:
     calls: list[tuple[str, str, dict[str, Any] | None]] = []
 
-    async def request(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def request(
+        method: str,
+        path: str,
+        payload: dict[str, Any] | None = None,
+        timeout: float = 15.0,
+    ) -> dict[str, Any]:
         calls.append((method, path, payload))
         return {"summary": {"title": "demo"}, "model": "qwen", "generated_at_ms": 123}
 

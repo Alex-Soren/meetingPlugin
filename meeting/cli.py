@@ -61,11 +61,21 @@ def run(host: str = "0.0.0.0", port: int = 18000, reload: bool = False) -> None:
 
 @app.command("stt")
 def stt() -> None:
-    """启动 STT worker（需 poetry install --with stt）。"""
+    """启动 STT worker（需 poetry install --extras stt + PyTorch）。"""
+    try:
+        import torch  # noqa: F401
+    except ModuleNotFoundError as exc:
+        typer.echo(
+            "STT worker 缺少 PyTorch：CPU 版执行 "
+            "pip install torch --index-url https://download.pytorch.org/whl/cpu；"
+            "GPU 版请按 CUDA 版本安装对应 torch",
+            err=True,
+        )
+        raise typer.Exit(code=1) from exc
     try:
         from meeting.worker import main as worker_main
     except ModuleNotFoundError as exc:
-        typer.echo("STT worker 依赖未安装：请先执行 poetry install --with stt", err=True)
+        typer.echo("STT worker 依赖未安装：请先执行 poetry install --extras stt", err=True)
         raise typer.Exit(code=1) from exc
     worker_main()
 

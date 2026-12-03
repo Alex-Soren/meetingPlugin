@@ -10,14 +10,14 @@
 |---|---|---|---|
 | S1 | 控制面导入不依赖重依赖 | `poetry run python -c "import meeting.main"`（默认安装） | 成功，不拉 funasr/torch |
 | S2 | worker 入口可启动 | `poetry run meeting stt` | 输出占位信息并退出 0 |
-| S3 | 引擎懒加载报错清晰 | `poetry run python -c "from meeting.stt.engines import FunASRSession; FunASRSession()"` | 未装 stt 组时提示 `poetry install --with stt` |
+| S3 | 引擎懒加载报错清晰 | `poetry run python -c "from meeting.stt.engines import FunASRSession; FunASRSession()"` | 未装 stt 组时提示 `poetry install --extras stt` |
 | S4 | stt 配置项可读 | `poetry run meeting config-check` | 输出 engine 值 |
 
 ## 阶段 5 判据（实现）
 
 | 编号 | 判据 | 验证 | 预期 |
 |---|---|---|---|
-| S5 | FunASR 可用与性能 | `poetry install --with stt` 后跑离线样例 | CER 可接受；单路 RTF < 0.2 |
+| S5 | FunASR 可用与性能 | `poetry install --extras stt` 后跑离线样例 | CER 可接受；单路 RTF < 0.2 |
 | S6 | 实时字幕到达 | 浏览器入会说话 | `TranscriptionReceived` 收到 interim/final，延迟 < 2s |
 | S7 | 转写落库 | 会后查 Redis | `rtc-transcript-<room>` 含 final 文本与时间戳 |
 | S8 | 纪要结构 | 调 summary | 返回主题/要点/待办等结构化 JSON |
@@ -32,4 +32,19 @@
 
 ## 交付记录
 
-（由 acceptance-check 在验收时追加。）
+**2026-12-03 · STT worker 实机验收**
+
+| 编号 | 结果 | 证据 |
+|---|---|---|
+| S1 | PASS | 默认依赖下 `import meeting.main` 成功，不拉 funasr/torch。 |
+| S2 | PASS | `meeting stt`（或 `python -m meeting.worker`）启动 :18090；`GET /health` 返回 `{"status":"ok","jobs":0}`。 |
+| S3 | PASS | 未装 stt extra 时引擎导入报错带安装提示。 |
+| S4 | PASS | `meeting config-check` 正确输出 engine/device/worker 配置。 |
+| S5 | PARTIAL | CPU FunASR（paraformer-zh-streaming + ct-punc）可跑；RTF 未量化。 |
+| S6 | PARTIAL | 样例 WAV 发布后字幕链路跑通；浏览器实时麦克风待人工。 |
+| S7 | PASS | `rtc-transcript-159469` 含 final：`欢迎大家来体验打摩院推出的语音识别模型。` |
+| S8 | PASS | Ollama qwen2.5:3b 返回结构化 title/summary/topics/decisions/action_items；`rtc-summary-159469` 可读。 |
+| S9 | PASS | 样例末句完整，`finish()` 冲刷有效。 |
+| S10 | PARTIAL | setSubtitle 关闭在房间已回收时仍返回 200；末句 closeRoom 瞬间落 sink 未单独压测。 |
+
+**已知修复**：MCS→worker 使用 `trust_env=False` 绕过系统代理；纪要生成 300s 超时；字幕关闭容错。
