@@ -4,7 +4,7 @@
 
 ## 2026-12-03 · 视频清晰度与本机原生 LiveKit
 
-**提交**：（待回填）
+**提交**：`02d954e`（fix(web): 提升远端画质并支持本机原生 LiveKit 调试）。
 
 **更新**：
 - 前端：采集钉 720p，simulcast 180/360/720，订阅端强制 `VideoQuality.HIGH`，`adaptiveStream=false`、`degradationPreference=maintain-resolution`；每路视频显示实际分辨率/丢包/发送端限制原因。
