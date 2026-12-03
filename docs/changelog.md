@@ -2,6 +2,31 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-03 · Phase 4 SFU 池 + 预约会议 + 三端运维物料
+
+**提交**：`90f7a24`（fix(stt): 就绪字幕纪要运行依赖与超时容错）、`9215855`（feat(meeting): 完成 SFU 池调度、预约会议与成员控制）、`5c1c2c0`（feat(deploy): 补齐 STT 镜像、K8s/Prometheus 与 Tauri 壳物料）。
+
+**更新**：
+- SFU 池：新增 `NodeRegistry` 周期性拉取官方 `RoomService.ListRooms`（房间/参与者/发布者数），按容量归一化计算负载并标记 offline；`scheduler` 支持 `balanced`/`concentrated`、draining 排除、预估人数容量匹配；新增 `/sfu/nodes`、`/sfu/drain`。
+- 预约会议：`scheduleRoom / rooms / cancelScheduledRoom / updateScheduledRoom`；预约房首次入会才创建 SFU 房间，支持会前入会开关，返回计划/实际起止时间；首页预约弹窗与最近会议列表。
+- 成员控制：单人静音 `muteParticipant`、改名 `renameParticipant`（同步 LiveKit participant name 与 attributes）；前端成员面板入口与改名弹窗。
+- 私聊：聊天抽屉支持群聊/私聊会话切换，`destinationIdentities` 定向发送与按会话未读。
+- 前端：会中页接入预约房信息、预约列表、移动端媒体查询；成员操作与设置抽屉整理；移除 `StrictMode` 双挂载导致的重复订阅。
+- STT 运行：`--extras stt` 安装路径修正；FunASR 增加 `kaldi-native-fbank` 与 CPU torch 说明；worker 真实 E2E 跑通；setSubtitle 关闭在房间回收后容错返回 200；纪要生成超时放宽到 300s。
+- 配置：`localhost` 在 Windows 优先解析 `::1` 导致 Docker Desktop 端口挂起，database/redis 默认改为 `127.0.0.1`；新增 `room.metrics_interval_sec`；STT 默认设备改为 CPU。
+- 部署物料：新增 `Dockerfile.stt`、`deploy/k8s/*`（namespace/secrets/postgres/redis/livekit/mcs/stt-worker/web/ingress + README）、Prometheus 抓取配置、Tauri 2 桌面壳脚手架。
+- 契约：OpenAPI 与 `web/src/api/schema.d.ts` 重新生成，覆盖预约/成员控制接口。
+
+**新特性**：
+- 多 SFU 池化调度与 drain 缩容；预约会议全流程；私聊、单人静音、改名；三端（移动样式/Tauri 壳）与 K8s/Prometheus 部署物料。
+
+**遗留**：
+- 多节点装箱、大房独占、故障重分配需两台以上 SFU 演练；HPA/压测未做。
+- Tauri 未执行 `cargo tauri build`，签名分发未做；移动端未真机入会。
+- 浏览器真人麦克风字幕、双说话人、长会纪要截断待人工验收；文件传输未做。
+
+**验收**：ruff/mypy 零错误、pytest 30/30、web `tsc + vite build` 通过；真实 LiveKit + CPU FunASR + Ollama 跑通字幕落 Redis 与结构化纪要；预约创建→提前入会→关闭→取消 curl 全流程通过；字幕关闭容错 200。
+
 ## 2026-12-03 · Phase 5 字幕与纪要
 
 **提交**：`cf911e2`（feat(stt): 实现 Phase 5 字幕与 AI 纪要）、`095021f`（fix(stt): 字幕启停先保证 worker 与房间状态一致）、`f45cb51`（fix(stt): worker 隔离到 18090 并禁用本地代理）。
@@ -16,7 +41,7 @@
 - 会中实时字幕（interim/final + 说话人昵称）、主持人房间级开关、会后 AI 结构化纪要。
 
 **遗留**：
-- 本机未安装 `stt` 依赖（livekit rtc / funasr / sherpa / numpy），真实字幕与纪要待 `poetry install --with stt`、模型和 Ollama 就绪后验收。
+- 本机未安装 `stt` 依赖（livekit rtc / funasr / sherpa / numpy），真实字幕与纪要待 `poetry install --extras stt`、模型和 Ollama 就绪后验收。
 - 长会纪要仍是头尾截断；closeRoom 末句 flush 未实测。
 
 **验收**：ruff/mypy 零错误、pytest 23/23、web `tsc + vite build` 通过；字幕/纪要端到端待 worker 启动后人工验收。
