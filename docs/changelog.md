@@ -7,7 +7,7 @@
 **提交**：`02d954e`（fix(web): 提升远端画质并支持本机原生 LiveKit 调试）。
 
 **更新**：
-- 前端：采集钉 720p，simulcast 180/360/720，订阅端强制 `VideoQuality.HIGH`，`adaptiveStream=false`、`degradationPreference=maintain-resolution`；每路视频显示实际分辨率/丢包/发送端限制原因。
+- 前端：采集钉 1080p，simulcast 360/720/1080，订阅端强制 `VideoQuality.HIGH`，`adaptiveStream=false`、`degradationPreference=maintain-resolution`；每路视频显示实际分辨率/丢包/发送端限制原因。
 - 部署：新增 `scripts/run_livekit_native.ps1`，自动检测 LAN IP 生成运行时配置并启动官方 Windows LiveKit；`deploy/livekit.native.yaml` 入 gitignore。
 - 文档：README 与 deploy 设计补充原生 LiveKit 调试方式。
 

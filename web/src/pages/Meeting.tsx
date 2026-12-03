@@ -117,12 +117,12 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       adaptiveStream: false,
       dynacast: false,
       videoCaptureDefaults: {
-        resolution: VideoPresets.h720.resolution,
+        resolution: VideoPresets.h1080.resolution,
       },
       publishDefaults: {
         simulcast: true,
-        videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
-        videoEncoding: { maxBitrate: 2_500_000, maxFramerate: 30 },
+        videoSimulcastLayers: [VideoPresets.h360, VideoPresets.h720],
+        videoEncoding: { maxBitrate: 5_000_000, maxFramerate: 30 },
         degradationPreference: 'maintain-resolution',
       },
     })
