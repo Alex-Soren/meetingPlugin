@@ -162,6 +162,81 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/transferHost:
+    post:
+      tags:
+      - room
+      summary: Transfer Host
+      operationId: transfer_host_mcs_api_room_transferHost_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HostTransferParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/muteAll:
+    post:
+      tags:
+      - room
+      summary: Mute All
+      operationId: mute_all_mcs_api_room_muteAll_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MuteAllParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/removeParticipant:
+    post:
+      tags:
+      - room
+      summary: Remove Participant
+      operationId: remove_participant_mcs_api_room_removeParticipant_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveParticipantParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /mcs-api/sfu/register:
     post:
       tags:
@@ -397,6 +472,23 @@ components:
           title: Server Time
       type: object
       title: HeartbeatAck
+    HostTransferParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+        target_id:
+          type: string
+          title: Target Id
+      type: object
+      required:
+      - room_num
+      - user_id
+      - target_id
+      title: HostTransferParams
     JoinInfo:
       properties:
         room_num:
@@ -597,6 +689,19 @@ components:
           title: Data
       type: object
       title: MeetingResponse[list[SFUStatus]]
+    MuteAllParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+      type: object
+      required:
+      - room_num
+      - user_id
+      title: MuteAllParams
     NodeCapacity:
       properties:
         rooms:
@@ -644,6 +749,23 @@ components:
       - ws_url
       - metrics_url
       title: RegisterNodeParams
+    RemoveParticipantParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+        target_id:
+          type: string
+          title: Target Id
+      type: object
+      required:
+      - room_num
+      - user_id
+      - target_id
+      title: RemoveParticipantParams
     RoomAttributes:
       properties:
         allow_mem_rename:

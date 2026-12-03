@@ -123,6 +123,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mcs-api/room/transferHost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transfer Host */
+        post: operations["transfer_host_mcs_api_room_transferHost_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcs-api/room/muteAll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mute All */
+        post: operations["mute_all_mcs_api_room_muteAll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcs-api/room/removeParticipant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Participant */
+        post: operations["remove_participant_mcs_api_room_removeParticipant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mcs-api/sfu/register": {
         parameters: {
             query?: never;
@@ -287,6 +338,15 @@ export interface components {
             ok: boolean;
             /** Server Time */
             server_time?: string | null;
+        };
+        /** HostTransferParams */
+        HostTransferParams: {
+            /** Room Num */
+            room_num: string;
+            /** User Id */
+            user_id: string;
+            /** Target Id */
+            target_id: string;
         };
         /**
          * JoinInfo
@@ -464,6 +524,13 @@ export interface components {
             /** Data */
             data?: components["schemas"]["SFUStatus"][] | null;
         };
+        /** MuteAllParams */
+        MuteAllParams: {
+            /** Room Num */
+            room_num: string;
+            /** User Id */
+            user_id: string;
+        };
         /** NodeCapacity */
         NodeCapacity: {
             /**
@@ -503,6 +570,15 @@ export interface components {
             /** Metrics Url */
             metrics_url: string;
             capacity?: components["schemas"]["NodeCapacity"];
+        };
+        /** RemoveParticipantParams */
+        RemoveParticipantParams: {
+            /** Room Num */
+            room_num: string;
+            /** User Id */
+            user_id: string;
+            /** Target Id */
+            target_id: string;
         };
         /**
          * RoomAttributes
@@ -939,6 +1015,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingResponse_RoomInfo_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transfer_host_mcs_api_room_transferHost_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostTransferParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_dict_str__bool__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mute_all_mcs_api_room_muteAll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MuteAllParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_dict_str__bool__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_participant_mcs_api_room_removeParticipant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveParticipantParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_dict_str__bool__"];
                 };
             };
             /** @description Validation Error */

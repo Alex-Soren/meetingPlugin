@@ -105,6 +105,36 @@ async def update_participant_attributes(
         await client.aclose()
 
 
+async def mute_participant_mic(node: LiveKitNode, room: str, identity: str) -> None:
+    """静音指定参与者已发布的麦克风轨道。"""
+    client = _client(node)
+    try:
+        response = await client.room.list_participants(api.ListParticipantsRequest(room=room))
+        for participant in response.participants:
+            if participant.identity != identity:
+                continue
+            for track in participant.tracks:
+                if track.source == api.TrackSource.MICROPHONE and not track.muted:
+                    await client.room.mute_published_track(
+                        api.MuteRoomTrackRequest(
+                            room=room,
+                            identity=identity,
+                            track_sid=track.sid,
+                            muted=True,
+                        )
+                    )
+    finally:
+        await client.aclose()
+
+
+async def remove_participant(node: LiveKitNode, room: str, identity: str) -> None:
+    client = _client(node)
+    try:
+        await client.room.remove_participant(api.RoomParticipantIdentity(room=room, identity=identity))
+    finally:
+        await client.aclose()
+
+
 def room_metadata(attributes: dict[str, Any]) -> str:
     import json
 

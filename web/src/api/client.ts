@@ -73,3 +73,32 @@ export async function closeRoom(roomNum: string, userId: string): Promise<void> 
 export async function getRoomInfo(roomNum: string): Promise<RoomInfo> {
   return request<RoomInfo>(`/mcs-api/room/roomInfo?room_num=${encodeURIComponent(roomNum)}`)
 }
+
+export async function transferHost(
+  roomNum: string,
+  userId: string,
+  targetId: string,
+): Promise<void> {
+  await request<Record<string, boolean>>(
+    '/mcs-api/room/transferHost',
+    jsonPost({ room_num: roomNum, user_id: userId, target_id: targetId }),
+  )
+}
+
+export async function muteAll(roomNum: string, userId: string): Promise<void> {
+  await request<Record<string, boolean>>(
+    '/mcs-api/room/muteAll',
+    jsonPost({ room_num: roomNum, user_id: userId }),
+  )
+}
+
+export async function removeParticipant(
+  roomNum: string,
+  userId: string,
+  targetId: string,
+): Promise<void> {
+  await request<Record<string, boolean>>(
+    '/mcs-api/room/removeParticipant',
+    jsonPost({ room_num: roomNum, user_id: userId, target_id: targetId }),
+  )
+}

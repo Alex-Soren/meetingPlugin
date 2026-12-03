@@ -2,6 +2,26 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-03 · Phase 3 核心交互（第一批）
+
+**提交**：（待回填）
+
+**更新**：
+- MCS：新增 `/room/transferHost`、`/room/muteAll`、`/room/removeParticipant`（主持人校验，DB 与 LiveKit attributes 同步）；livekit 封装补充静音麦克风/移除成员。
+- 前端：3 路画质选择（1080p/720p/360p，对应 HIGH/MEDIUM/LOW）；成员面板（主持人/静音/摄像头/举手状态）；举手；群聊（DataStream topic=chat）；屏幕共享画面独立展示；主持人移交/全体静音/移除入口。
+- 契约：OpenAPI 与 TS 类型重新生成。
+
+**新特性**：
+- 保留 simulcast 三路订阅能力，可按需在高/中/低档之间切换。
+- 主持人可在成员面板完成移交、全员静音、移除。
+
+**遗留**：
+- 设备检测页、虚拟背景（官方 track-processors）未做。
+- 私聊/文件传输、单人静音、改名、全体静音后的状态确认未做。
+- 界面为功能版，未做旧 demo 的完整视觉还原。
+
+**验收**：后端 ruff/mypy 零错误、pytest 21/21；前端 tsc+vite build 通过。成员/主持人/聊天/举手/屏幕共享待双浏览器人工验收。
+
 ## 2026-12-03 · 视频清晰度与本机原生 LiveKit
 
 **提交**：`02d954e`（fix(web): 提升远端画质并支持本机原生 LiveKit 调试）。

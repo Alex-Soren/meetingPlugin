@@ -15,8 +15,11 @@ from meeting.db.models import Meeting
 from meeting.schemas.room import (
     CloseRoomParams,
     CreateRoomParams,
+    HostTransferParams,
     JoinInfo,
     JoinRoomParams,
+    MuteAllParams,
+    RemoveParticipantParams,
     RoomAttributes,
     RoomInfo,
 )
@@ -219,3 +222,61 @@ async def handle_participant_left(session: AsyncSession, room_num: str, identity
 
 def room_attributes_dict(meeting: Meeting) -> dict[str, Any]:
     return _room_attributes(meeting).model_dump()
+
+
+def _require_host(meeting: Meeting, user_id: str) -> None:
+    if meeting.creator_id and user_id != meeting.creator_id:
+        raise ForbiddenError("only host can perform this action")
+
+
+async def transfer_host_to(session: AsyncSession, params: HostTransferParams) -> bool:
+    """主持人主动把主持权移交给指定成员，并同步 DB 与 attributes。"""
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    if meeting is None:
+        raise NotFoundError("room not found")
+    _require_host(meeting, params.user_id)
+    if params.target_id == meeting.creator_id:
+        return True
+
+    node = _node(meeting.sfu_id)
+    try:
+        await livekit_service.update_participant_attributes(
+            node, meeting.room_num, params.target_id, {"isHost": "true"}
+        )
+        await livekit_service.update_participant_attributes(node, meeting.room_num, params.user_id, {"isHost": "false"})
+    except Exception as exc:  # noqa: BLE001 - 目标可能已离会
+        raise NotFoundError("target participant not found") from exc
+
+    meeting.creator_id = params.target_id
+    await session.commit()
+    return True
+
+
+async def mute_all(session: AsyncSession, params: MuteAllParams) -> bool:
+    """主持人对除自己外的所有成员静音麦克风。"""
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    if meeting is None:
+        raise NotFoundError("room not found")
+    _require_host(meeting, params.user_id)
+
+    node = _node(meeting.sfu_id)
+    participants = await livekit_service.list_participants(node, meeting.room_num)
+    for participant in participants:
+        if participant.identity == meeting.creator_id or participant.permission.hidden:
+            continue
+        await livekit_service.mute_participant_mic(node, meeting.room_num, participant.identity)
+    return True
+
+
+async def remove_participant(session: AsyncSession, params: RemoveParticipantParams) -> bool:
+    """主持人移除指定成员。"""
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    if meeting is None:
+        raise NotFoundError("room not found")
+    _require_host(meeting, params.user_id)
+    if params.target_id == params.user_id:
+        raise ForbiddenError("cannot remove yourself")
+
+    node = _node(meeting.sfu_id)
+    await livekit_service.remove_participant(node, meeting.room_num, params.target_id)
+    return True

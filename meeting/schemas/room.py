@@ -63,3 +63,20 @@ class RoomInfo(BaseModel):
 class CloseRoomParams(BaseModel):
     room_num: str
     user_id: str
+
+
+class HostTransferParams(BaseModel):
+    room_num: str
+    user_id: str
+    target_id: str
+
+
+class MuteAllParams(BaseModel):
+    room_num: str
+    user_id: str
+
+
+class RemoveParticipantParams(BaseModel):
+    room_num: str
+    user_id: str
+    target_id: str
