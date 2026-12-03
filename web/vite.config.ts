@@ -7,6 +7,7 @@ export default defineConfig({
   server: {
     host: true,
     port: 8010,
+    strictPort: true,
     proxy: {
       '/mcs-api': 'http://127.0.0.1:18000',
       '/health': 'http://127.0.0.1:18000',

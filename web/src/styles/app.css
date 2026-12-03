@@ -1,0 +1,119 @@
+/* meetingPlugin 自定义补充：旧设计系统未覆盖的小块。 */
+
+.mp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mp-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--glass-ink-2);
+}
+
+.mp-tile-stats {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgb(18 20 26 / 0.72);
+  color: var(--glass-ink-2);
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+}
+
+.mp-member-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mp-member-name {
+  color: var(--glass-ink);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-member-meta {
+  color: var(--glass-ink-3);
+  font-size: 12px;
+}
+
+.mp-member-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.mp-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mp-chat-item {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mp-chat-item b {
+  color: var(--accent-hover);
+  flex: none;
+}
+
+.mp-chat-form {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.mp-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--glass-ink-2);
+}
+
+.mp-settings-row > span {
+  width: 64px;
+  flex: none;
+}
+
+.mp-settings-hint {
+  margin: -4px 0 16px;
+  font-size: 12px;
+  color: var(--glass-ink-3);
+}
+
+.mp-toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-line);
+  background: rgb(18 20 26 / 0.9);
+  color: var(--glass-ink);
+  font-size: 13px;
+  box-shadow: var(--glass-shadow);
+}
+
+/* antd 弹层在玻璃主题下的补充（旧 theme 已把容器设为透明） */
+.glass-modal .ant-modal-content {
+  color: var(--glass-ink);
+}

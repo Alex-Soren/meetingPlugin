@@ -1,4 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
+import { App, Avatar, Button, Drawer, Input, Select, Tag } from 'antd'
+import {
+  AudioFilled,
+  AudioMutedOutlined,
+  CloseOutlined,
+  DesktopOutlined,
+  LogoutOutlined,
+  MessageOutlined,
+  PoweroffOutlined,
+  SettingOutlined,
+  SmileOutlined,
+  TeamOutlined,
+  UserOutlined,
+  VideoCameraAddOutlined,
+  VideoCameraFilled,
+} from '@ant-design/icons'
 import {
   LocalVideoTrack,
   RemoteVideoTrack,
@@ -17,6 +33,12 @@ import type {
 } from 'livekit-client'
 import { closeRoom, muteAll, removeParticipant, transferHost } from '../api/client'
 import type { JoinInfo } from '../api/client'
+import MediaEffectsPanel from '../components/MediaEffectsPanel'
+import { applyBackground, type BackgroundMode } from '../sdk/effects'
+import { loadDeviceSettings, saveDeviceSettings } from '../sdk/devices'
+import { toOptions, useMediaDevices } from '../sdk/useDevices'
+import '../styles/EmceePage.css'
+import '../styles/VideoTile.css'
 
 type Quality = 'high' | 'medium' | 'low'
 
@@ -70,21 +92,29 @@ function participantHandUp(participant: Participant): boolean {
   return participant.attributes?.isHandsUp === 'true'
 }
 
-function TrackVideo({ track, muted = false }: { track: Track; muted?: boolean }) {
+function TrackVideo({
+  track,
+  muted = false,
+  className,
+  id,
+}: {
+  track: Track
+  muted?: boolean
+  className?: string
+  id?: string
+}) {
   const ref = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
     const element = ref.current
-    if (!element) {
-      return
-    }
+    if (!element) return
     track.attach(element)
     return () => {
       track.detach(element)
     }
   }, [track])
 
-  return <video ref={ref} autoPlay playsInline muted={muted} />
+  return <video id={id} ref={ref} className={className} autoPlay playsInline muted={muted} />
 }
 
 function AudioRenderer({ track }: { track: Track }) {
@@ -100,22 +130,23 @@ function AudioRenderer({ track }: { track: Track }) {
   return null
 }
 
-function VideoTile({ member }: { member: Member }) {
+function MemberTile({ member }: { member: Member }) {
   const [stats, setStats] = useState('')
 
   useEffect(() => {
     const track = member.camera
     if (!track) {
+      setStats('')
       return
     }
     let cancelled = false
     const update = async () => {
       try {
         if (track instanceof RemoteVideoTrack) {
-          const stats = await track.getReceiverStats()
-          if (!cancelled && stats) {
+          const value = await track.getReceiverStats()
+          if (!cancelled && value) {
             setStats(
-              `${stats.frameWidth ?? '?'}x${stats.frameHeight ?? '?'} · lost ${stats.packetsLost ?? 0} · drop ${stats.framesDropped ?? 0}`,
+              `${value.frameWidth ?? '?'}x${value.frameHeight ?? '?'} · lost ${value.packetsLost ?? 0} · drop ${value.framesDropped ?? 0}`,
             )
           }
         } else if (track instanceof LocalVideoTrack) {
@@ -140,46 +171,96 @@ function VideoTile({ member }: { member: Member }) {
   }, [member.camera])
 
   return (
-    <div className={member.camera ? 'tile' : 'tile placeholder'}>
+    <div className="vtile">
       {member.camera ? (
-        <TrackVideo track={member.camera} muted={member.isLocal} />
+        <TrackVideo track={member.camera} muted={member.isLocal} className="vtile-video" />
       ) : (
-        <div className="avatar">{member.name.slice(0, 1).toUpperCase()}</div>
+        <div className="vtile-idle">
+          <Avatar className="vtile-avatar" icon={<UserOutlined />} />
+          <div className="vtile-idle-name">
+            {member.name}
+            {member.isLocal ? '（我）' : ''}
+            {member.isHost ? ' · 主持人' : ''}
+          </div>
+        </div>
       )}
-      {stats && <span className="tile-stats">{stats}</span>}
-      <span className="tile-name">
-        {member.name}
-        {member.isLocal ? '（我）' : ''}
-        {member.isHost ? ' · 主持人' : ''}
-        {member.handUp ? ' ✋' : ''}
-      </span>
+      {stats && <span className="mp-tile-stats">{stats}</span>}
+      <div className="vtile-namebar">
+        {member.micOn ? (
+          <AudioFilled className="vtile-mic" />
+        ) : (
+          <AudioMutedOutlined className="vtile-mic muted" />
+        )}
+        <span className="vtile-nm">
+          {member.name}
+          {member.isLocal ? '（我）' : ''}
+        </span>
+        {member.isHost && (
+          <Tag className="vtile-tag" color="gold">
+            主持人
+          </Tag>
+        )}
+        {member.handUp && <span title="举手">✋</span>}
+      </div>
     </div>
   )
 }
 
+function gridCount(count: number): number {
+  if (count <= 1) return 1
+  if (count <= 2) return 2
+  if (count <= 4) return 4
+  if (count <= 6) return 6
+  if (count <= 9) return 9
+  if (count <= 12) return 12
+  return 16
+}
+
 export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: () => void }) {
+  const { message } = App.useApp()
   const roomRef = useRef<Room | null>(null)
   const videoPubsRef = useRef<Map<string, RemoteTrackPublication>>(new Map())
   const qualityRef = useRef<Quality>('high')
+  const cameraTrackRef = useRef<LocalVideoTrack | null>(null)
+  const effectModeRef = useRef<BackgroundMode>('none')
+  const effectImageRef = useRef('')
 
+  const { devices } = useMediaDevices()
+  const [deviceSettings, setDeviceSettings] = useState(loadDeviceSettings())
   const [status, setStatus] = useState('连接中…')
   const [notice, setNotice] = useState('')
   const [members, setMembers] = useState<Member[]>([])
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [chatInput, setChatInput] = useState('')
-  const [panel, setPanel] = useState<'members' | 'chat' | null>(null)
+  const [panel, setPanel] = useState<'member' | 'chat' | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [quality, setQuality] = useState<Quality>('high')
   const [isHost, setIsHost] = useState(join.is_host)
   const [micOn, setMicOn] = useState(true)
   const [camOn, setCamOn] = useState(true)
   const [sharing, setSharing] = useState(false)
   const [raisedHand, setRaisedHand] = useState(false)
+  const [effectMode, setEffectMode] = useState<BackgroundMode>('none')
+  const [effectImage, setEffectImage] = useState('')
+  const [effectError, setEffectError] = useState('')
+
+  async function applyEffect(track: LocalVideoTrack | null) {
+    try {
+      await applyBackground(track, effectModeRef.current, effectImageRef.current)
+      setEffectError('')
+    } catch (err) {
+      setEffectError(err instanceof Error ? err.message : String(err))
+    }
+  }
 
   useEffect(() => {
+    const device = loadDeviceSettings()
     const room = new Room({
       adaptiveStream: false,
       dynacast: false,
+      audioCaptureDefaults: device.micId ? { deviceId: { exact: device.micId } } : undefined,
       videoCaptureDefaults: {
+        ...(device.cameraId ? { deviceId: { exact: device.cameraId } } : {}),
         resolution: VideoPresets.h1080.resolution,
       },
       publishDefaults: {
@@ -213,13 +294,6 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
         next[index] = { ...next[index], ...patch }
         return next
       })
-    }
-
-    const applyQuality = (next: Quality) => {
-      qualityRef.current = next
-      for (const publication of videoPubsRef.current.values()) {
-        publication.setVideoQuality(QUALITY_VALUE[next])
-      }
     }
 
     room.on(
@@ -320,9 +394,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     room.on(
       RoomEvent.DataReceived,
       (payload: Uint8Array, participant: RemoteParticipant | undefined, _kind, topic?: string) => {
-        if (topic !== 'chat' || !participant) {
-          return
-        }
+        if (topic !== 'chat' || !participant) return
         try {
           const data = JSON.parse(new TextDecoder().decode(payload)) as {
             text?: string
@@ -357,13 +429,16 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
         await room.localParticipant.setMicrophoneEnabled(true)
         await room.localParticipant.setCameraEnabled(true)
         const camera = room.localParticipant.getTrackPublication(Track.Source.Camera)
+        const track = (camera?.track as LocalVideoTrack | undefined) ?? null
+        cameraTrackRef.current = track
+        if (track) void applyEffect(track)
         upsert(room.localParticipant.identity, {
           name: join.user_id,
           isLocal: true,
           isHost: join.is_host,
           micOn: true,
           camOn: true,
-          camera: camera?.track,
+          camera: track ?? undefined,
         })
         room.remoteParticipants.forEach((participant) => {
           upsert(participant.identity, {
@@ -383,7 +458,12 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       room.disconnect()
       roomRef.current = null
       videoPubsRef.current.clear()
+      if (effectImageRef.current) {
+        URL.revokeObjectURL(effectImageRef.current)
+        effectImageRef.current = ''
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [join])
 
   function changeQuality(next: Quality) {
@@ -416,10 +496,13 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     await room.localParticipant.setCameraEnabled(enabled)
     setCamOn(enabled)
     const camera = room.localParticipant.getTrackPublication(Track.Source.Camera)
+    const track = (camera?.track as LocalVideoTrack | undefined) ?? null
+    cameraTrackRef.current = track
+    if (track) void applyEffect(track)
     setMembers((prev) =>
       prev.map((member) =>
         member.identity === room.localParticipant.identity
-          ? { ...member, camOn: enabled, camera: camera?.track }
+          ? { ...member, camOn: enabled, camera: track ?? undefined }
           : member,
       ),
     )
@@ -430,15 +513,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     if (!room) return
     const enabled = !sharing
     await room.localParticipant.setScreenShareEnabled(enabled)
-    const publication = room.localParticipant.getTrackPublication(Track.Source.ScreenShare)
     setSharing(enabled)
-    setMembers((prev) =>
-      prev.map((member) =>
-        member.identity === room.localParticipant.identity
-          ? { ...member, screen: enabled ? publication?.track : undefined }
-          : member,
-      ),
-    )
   }
 
   async function toggleHand() {
@@ -463,10 +538,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     const ts = Date.now()
     const payload = new TextEncoder().encode(JSON.stringify({ text, ts }))
     await room.localParticipant.publishData(payload, { reliable: true, topic: 'chat' })
-    setMessages((prev) => [
-      ...prev,
-      { id: `${ts}-${Math.random()}`, from: '我', text, ts },
-    ])
+    setMessages((prev) => [...prev, { id: `${ts}-${Math.random()}`, from: '我', text, ts }])
     setChatInput('')
   }
 
@@ -497,6 +569,57 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     }
   }
 
+  async function changeDevice(
+    kind: 'audioinput' | 'videoinput' | 'audiooutput',
+    id: string,
+  ) {
+    const patch =
+      kind === 'audioinput'
+        ? { micId: id }
+        : kind === 'videoinput'
+          ? { cameraId: id }
+          : { speakerId: id }
+    setDeviceSettings(saveDeviceSettings(patch))
+    const room = roomRef.current
+    if (!room || !id) return
+    try {
+      const ok = await room.switchActiveDevice(kind, id, true)
+      if (!ok) message.warning('设备切换未生效，请确认系统允许访问该设备')
+      if (kind === 'videoinput') {
+        const camera = room.localParticipant.getTrackPublication(Track.Source.Camera)
+        const track = (camera?.track as LocalVideoTrack | undefined) ?? null
+        cameraTrackRef.current = track
+        if (track) void applyEffect(track)
+      }
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  function changeEffectMode(mode: BackgroundMode) {
+    effectModeRef.current = mode
+    setEffectMode(mode)
+    void applyEffect(cameraTrackRef.current)
+  }
+
+  function pickBackgroundImage(file: File) {
+    if (!file.type.startsWith('image/')) {
+      message.error('请选择图片文件')
+      return
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      message.error('图片不能超过 8MB')
+      return
+    }
+    if (effectImageRef.current) URL.revokeObjectURL(effectImageRef.current)
+    const url = URL.createObjectURL(file)
+    effectImageRef.current = url
+    setEffectImage(url)
+    effectModeRef.current = 'image'
+    setEffectMode('image')
+    void applyEffect(cameraTrackRef.current)
+  }
+
   function leave() {
     roomRef.current?.disconnect()
     onLeave()
@@ -513,119 +636,277 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   }
 
   const screenMembers = members.filter((member) => member.screen)
+  const count = members.length
 
   return (
-    <main className="meeting">
-      <header className="meeting-top">
-        <div>
-          会议号 {join.room_num}
-          {join.room_name ? ` · ${join.room_name}` : ''}
-        </div>
-        <div className="meeting-top-right">
-          <select value={quality} onChange={(event) => changeQuality(event.target.value as Quality)}>
-            {(Object.keys(QUALITY_LABEL) as Quality[]).map((key) => (
-              <option key={key} value={key}>
-                {QUALITY_LABEL[key]}
-              </option>
-            ))}
-          </select>
-          <span>
-            {status}
-            {isHost ? ' · 主持人' : ''}
-          </span>
-        </div>
-      </header>
-
-      <div className="meeting-body">
-        <section className="stage">
-          {screenMembers.map((member) => (
-            <div className="screen-area" key={`screen-${member.identity}`}>
-              <div className="screen-tile">
-                {member.screen && <TrackVideo track={member.screen} muted={member.isLocal} />}
-                <span className="tile-name">{member.name} 的屏幕共享</span>
-              </div>
-            </div>
+    <div className="emcee-page">
+      <div className="topbar glass-regular">
+        <span className="live" />
+        <span className="num">{join.room_num}</span>
+        <span className="topic">· {join.room_name || '会议'}</span>
+        <span className="spacer" />
+        <select
+          value={quality}
+          onChange={(event) => changeQuality(event.target.value as Quality)}
+          style={{
+            background: 'rgb(255 255 255 / 0.08)',
+            color: 'var(--glass-ink)',
+            border: '1px solid var(--glass-line)',
+            borderRadius: 8,
+            padding: '4px 8px',
+          }}
+        >
+          {(Object.keys(QUALITY_LABEL) as Quality[]).map((key) => (
+            <option key={key} value={key}>
+              {QUALITY_LABEL[key]}
+            </option>
           ))}
-
-          <div className="grid">
-            {members.map((member) => (
-              <VideoTile key={member.identity} member={member} />
-            ))}
-          </div>
-        </section>
-
-        {panel === 'members' && (
-          <aside className="side">
-            <h3>成员（{members.length}）</h3>
-            {isHost && (
-              <button className="secondary" onClick={() => void onMuteAll()} type="button">
-                全体静音
-              </button>
-            )}
-            <ul className="member-list">
-              {members.map((member) => (
-                <li key={member.identity}>
-                  <div className="member-main">
-                    <span>
-                      {member.name}
-                      {member.isLocal ? '（我）' : ''}
-                      {member.isHost ? ' · 主持人' : ''}
-                      {member.handUp ? ' ✋' : ''}
-                    </span>
-                    <span className="member-flags">
-                      {member.micOn ? '🎤' : '🔇'} {member.camOn ? '🎥' : '🚫'}
-                    </span>
-                  </div>
-                  {isHost && !member.isLocal && (
-                    <div className="member-actions">
-                      <button onClick={() => void onTransfer(member.identity)} type="button">
-                        移交
-                      </button>
-                      <button
-                        className="danger"
-                        onClick={() => void onRemove(member.identity)}
-                        type="button"
-                      >
-                        移除
-                      </button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </aside>
-        )}
-
-        {panel === 'chat' && (
-          <aside className="side chat">
-            <h3>聊天</h3>
-            <div className="messages">
-              {messages.map((message) => (
-                <div key={message.id} className="message">
-                  <b>{message.from}</b>
-                  <span>{message.text}</span>
-                </div>
-              ))}
-            </div>
-            <form
-              className="chat-form"
-              onSubmit={(event) => {
-                event.preventDefault()
-                void sendChat()
-              }}
-            >
-              <input
-                value={chatInput}
-                onChange={(event) => setChatInput(event.target.value)}
-                placeholder="输入消息"
-              />
-              <button type="submit">发送</button>
-            </form>
-          </aside>
-        )}
+        </select>
+        <span className="net">
+          {status}
+          {isHost ? ' · 主持人' : ''}
+        </span>
       </div>
 
-      {notice && <div className="toast">{notice}</div>}
+      <div className="emcee-main">
+        {screenMembers.map((member) => (
+          <div className="screenshare-on" key={`screen-${member.identity}`}>
+            <div className="ss-info">
+              <span>{member.name} 的屏幕共享</span>
+            </div>
+            {member.screen && (
+              <TrackVideo
+                id="screenshare-video"
+                track={member.screen}
+                muted={member.isLocal}
+              />
+            )}
+          </div>
+        ))}
+
+        <div className="tile-grid" data-count={gridCount(count)}>
+          {members.map((member) => (
+            <MemberTile key={member.identity} member={member} />
+          ))}
+        </div>
+      </div>
+
+      {panel && (
+        <aside className="drawer glass-regular">
+          <div className="drawer-head">
+            <div className="drawer-tabs">
+              <button
+                type="button"
+                className={'drawer-tab' + (panel === 'member' ? ' active' : '')}
+                onClick={() => setPanel('member')}
+              >
+                成员
+              </button>
+              <button
+                type="button"
+                className={'drawer-tab' + (panel === 'chat' ? ' active' : '')}
+                onClick={() => setPanel('chat')}
+              >
+                聊天
+              </button>
+            </div>
+            <Button type="text" size="small" icon={<CloseOutlined />} onClick={() => setPanel(null)} />
+          </div>
+
+          {panel === 'member' ? (
+            <>
+              {isHost && (
+                <div className="drawer-actions">
+                  <Button size="small" onClick={() => void onMuteAll()}>
+                    全体静音
+                  </Button>
+                </div>
+              )}
+              <div className="drawer-list">
+                {members.map((member) => (
+                  <div key={member.identity} className="memberStyle">
+                    <div className="mp-member-main">
+                      <div className="mp-member-name">
+                        {member.name}
+                        {member.isLocal ? '（我）' : ''}
+                        {member.isHost ? ' · 主持人' : ''}
+                        {member.handUp ? ' ✋' : ''}
+                      </div>
+                      <div className="mp-member-meta">
+                        {member.micOn ? '🎤' : '🔇'} {member.camOn ? '🎥' : '🚫'}
+                      </div>
+                    </div>
+                    {isHost && !member.isLocal && (
+                      <div className="mp-member-actions">
+                        <Button size="small" onClick={() => void onTransfer(member.identity)}>
+                          移交
+                        </Button>
+                        <Button size="small" danger onClick={() => void onRemove(member.identity)}>
+                          移除
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="drawer-list mp-chat-list">
+                {messages.map((item) => (
+                  <div key={item.id} className="mp-chat-item">
+                    <b>{item.from}</b>
+                    <span>{item.text}</span>
+                  </div>
+                ))}
+              </div>
+              <form
+                className="mp-chat-form"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void sendChat()
+                }}
+              >
+                <Input
+                  value={chatInput}
+                  onChange={(event) => setChatInput(event.target.value)}
+                  placeholder="输入消息"
+                />
+                <Button htmlType="submit" type="primary">
+                  发送
+                </Button>
+              </form>
+            </>
+          )}
+        </aside>
+      )}
+
+      <div className="dock glass-clear">
+        <button
+          type="button"
+          className={'dock-btn' + (!micOn ? ' off' : '')}
+          onClick={() => void toggleMic()}
+        >
+          {micOn ? <AudioFilled /> : <AudioMutedOutlined />}
+          <span>{micOn ? '静音' : '解除静音'}</span>
+        </button>
+        <button
+          type="button"
+          className={'dock-btn' + (!camOn ? ' off' : '')}
+          onClick={() => void toggleCamera()}
+        >
+          {camOn ? <VideoCameraFilled /> : <VideoCameraAddOutlined />}
+          <span>{camOn ? '关闭视频' : '开启视频'}</span>
+        </button>
+        <button type="button" className="dock-btn" onClick={() => void toggleShare()}>
+          <DesktopOutlined />
+          <span>{sharing ? '停止共享' : '共享屏幕'}</span>
+        </button>
+        <div className="dock-sep" />
+        <button
+          type="button"
+          className={'dock-btn' + (raisedHand ? ' active' : '')}
+          onClick={() => void toggleHand()}
+        >
+          <SmileOutlined />
+          <span>{raisedHand ? '放下手' : '举手'}</span>
+        </button>
+        <button
+          type="button"
+          className={'dock-btn' + (panel === 'member' ? ' active' : '')}
+          onClick={() => setPanel((current) => (current === 'member' ? null : 'member'))}
+        >
+          <TeamOutlined />
+          <span>成员{count > 0 ? ` ${count}` : ''}</span>
+        </button>
+        <button
+          type="button"
+          className={'dock-btn' + (panel === 'chat' ? ' active' : '')}
+          onClick={() => setPanel((current) => (current === 'chat' ? null : 'chat'))}
+        >
+          <MessageOutlined />
+          <span>聊天</span>
+        </button>
+        <button
+          type="button"
+          className={'dock-btn' + (settingsOpen ? ' active' : '')}
+          onClick={() => {
+            setPanel(null)
+            setSettingsOpen((open) => !open)
+          }}
+        >
+          <SettingOutlined />
+          <span>设置</span>
+        </button>
+        <div className="dock-sep" />
+        {isHost && (
+          <button type="button" className="dock-btn end" onClick={() => void endMeeting()}>
+            <PoweroffOutlined />
+            <span>结束</span>
+          </button>
+        )}
+        <button type="button" className="dock-btn leave" onClick={leave}>
+          <LogoutOutlined />
+          <span>离开</span>
+        </button>
+      </div>
+
+      <Drawer
+        title="设置"
+        placement="right"
+        width={360}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        className="glass-drawer"
+      >
+        <h4>音视频设备</h4>
+        <div className="mp-settings-row">
+          <span>摄像头</span>
+          <Select
+            allowClear
+            value={deviceSettings.cameraId || undefined}
+            onChange={(value) => void changeDevice('videoinput', value || '')}
+            options={toOptions(devices.cameras)}
+            placeholder="系统默认"
+            style={{ flex: 1 }}
+          />
+        </div>
+        <div className="mp-settings-row">
+          <span>麦克风</span>
+          <Select
+            allowClear
+            value={deviceSettings.micId || undefined}
+            onChange={(value) => void changeDevice('audioinput', value || '')}
+            options={toOptions(devices.mics)}
+            placeholder="系统默认"
+            style={{ flex: 1 }}
+          />
+        </div>
+        <div className="mp-settings-row">
+          <span>扬声器</span>
+          <Select
+            allowClear
+            value={deviceSettings.speakerId || undefined}
+            onChange={(value) => void changeDevice('audiooutput', value || '')}
+            options={toOptions(devices.speakers)}
+            placeholder="系统默认"
+            style={{ flex: 1 }}
+          />
+        </div>
+        <div className="mp-settings-hint">切换设备会立即生效；虚拟背景在相机打开后生效。</div>
+
+        <h4>音视频效果</h4>
+        <MediaEffectsPanel
+          mode={effectMode}
+          imageUrl={effectImage}
+          cameraOn={camOn}
+          error={effectError}
+          onMode={changeEffectMode}
+          onPickImage={pickBackgroundImage}
+        />
+      </Drawer>
+
+      {notice && <div className="mp-toast">{notice}</div>}
 
       <div>
         {members
@@ -634,41 +915,6 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
             <AudioRenderer key={`audio-${member.identity}`} track={member.audio as Track} />
           ))}
       </div>
-
-      <footer className="dock">
-        <button onClick={() => void toggleMic()} type="button">
-          {micOn ? '静音' : '取消静音'}
-        </button>
-        <button onClick={() => void toggleCamera()} type="button">
-          {camOn ? '关摄像头' : '开摄像头'}
-        </button>
-        <button onClick={() => void toggleShare()} type="button">
-          {sharing ? '停止共享' : '共享屏幕'}
-        </button>
-        <button onClick={() => void toggleHand()} type="button">
-          {raisedHand ? '放下手' : '举手'}
-        </button>
-        <button
-          onClick={() => setPanel((current) => (current === 'members' ? null : 'members'))}
-          type="button"
-        >
-          成员
-        </button>
-        <button
-          onClick={() => setPanel((current) => (current === 'chat' ? null : 'chat'))}
-          type="button"
-        >
-          聊天
-        </button>
-        <button onClick={leave} type="button">
-          离开
-        </button>
-        {isHost && (
-          <button className="danger" onClick={() => void endMeeting()} type="button">
-            结束会议
-          </button>
-        )}
-      </footer>
-    </main>
+    </div>
   )
 }

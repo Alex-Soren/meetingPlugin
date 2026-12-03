@@ -1,0 +1,56 @@
+/* P1 字幕条: 宫格底部悬浮, 不拦截鼠标 */
+.subtitle-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(860px, 86vw);
+  padding: 10px 16px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.subtitle-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.subtitle-name {
+  flex: none;
+  max-width: 28%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent, #2dd4bf);
+  font-weight: 600;
+}
+
+.subtitle-text {
+  color: #f5f6f8;
+  font-size: 15px;
+  word-break: break-word;
+}
+
+.subtitle-line.interim .subtitle-text {
+  color: rgba(245, 246, 248, 0.62);
+  font-style: italic;
+}
+
+@media (max-width: 720px) {
+  .subtitle-bar {
+    bottom: 84px;
+    width: 92vw;
+    padding: 8px 12px;
+  }
+
+  .subtitle-text {
+    font-size: 13px;
+  }
+}

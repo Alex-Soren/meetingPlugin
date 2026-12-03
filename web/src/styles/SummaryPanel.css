@@ -1,0 +1,24 @@
+.summary-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 0;
+  color: rgba(245, 246, 248, 0.72);
+}
+
+.summary-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.summary-points {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.summary-points li {
+  margin: 2px 0;
+}

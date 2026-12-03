@@ -40,10 +40,18 @@
 | P3-04 | PARTIAL | 群聊文本已实现（DataStream topic=chat）；私聊/文件未做 |
 | P3-05 | 待人工 | 举手 attributes + 列表/画面标识 |
 | P3-06 | 待人工 | 全体静音：MCS `muteAll` + 前端按钮 |
-| P3-07 | 未做 | 设备检测页 |
-| P3-08 | 未做 | 虚拟背景（官方 track-processors） |
+| P3-07 | 待人工 | 设备检测页已实现（摄像头预览 / 麦克风电平 / 扬声器测试，设备选择写入本地并在入会时应用） |
+| P3-08 | 待人工 | 虚拟背景已实现（官方 track-processors，本地 wasm + 模型；会中设置抽屉切换） |
 | P3-09 | PASS | 后端 ruff/mypy 零错误、pytest 21/21；前端 tsc+vite build 通过 |
 
 **新增后端接口**：`/mcs-api/room/transferHost`、`/muteAll`、`/removeParticipant`（均要求主持人）。
 **新增前端能力**：3 路画质选择（1080p/720p/360p）、成员面板、举手、群聊、屏幕共享展示、主持人操作。
 **结论**：第一批核心交互已交付，待双浏览器人工验收；设备检测/虚拟背景/私聊与文件留待下一批。
+
+**2026-12-03 · Phase 3 第二批（旧 UI 移植 + 入会前体验）**
+- 移植旧 demo 的液态玻璃设计系统与首页/会中页布局（glass/index/JoinMeetingPage/EmceePage/VideoTile/SettingsModal 等 CSS + 壁纸）。
+- 设备检测：摄像头预览、麦克风电平、扬声器测试；设备选择持久化并在入会时应用。
+- 虚拟背景：官方 `@livekit/track-processors` + MediaPipe 0.10.14；wasm 构建前同步、模型入库；会中设置抽屉切换。
+- 会中设置：设备切换（`switchActiveDevice`）与虚拟背景面板。
+- 验证：`tsc + vite build` 通过；首页与设备检测弹层已用浏览器截图确认；摄像头取流与虚拟背景真机效果待人工验收。
+- 仍未搬：旧首页的预约/月历（后端尚无预约接口）、私聊/文件、字幕条与纪要面板（Phase 5）。

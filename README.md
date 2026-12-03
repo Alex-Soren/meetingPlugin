@@ -55,6 +55,11 @@ Docker Desktop 的 UDP 是用户态转发，媒体画质和延迟会打折。本
 
 注意：脚本用 LAN IP 作为 `rtc.node_ip`；仅本机测试也可 `-NodeIp 127.0.0.1`。首次运行如 Windows 防火墙弹窗，请允许 LiveKit。
 
+## 虚拟背景资源
+
+- 人像分割模型 `web/public/track-processors/models/selfie_segmenter.tflite` 入库（约 250KB）。
+- wasm 运行时由 `npm run sync:track-processors` 从 `@mediapipe/tasks-vision` 复制到 `public/track-processors/<版本>/wasm`，**不入库**；`npm run dev` / `npm run build` 的 pre 钩子会自动执行。
+
 ## 常用验证命令
 
 ```bash

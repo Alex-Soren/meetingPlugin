@@ -1,0 +1,171 @@
+/* 会中聊天面板(右侧抽屉第二 Tab): 深色玻璃内嵌, 消息列表 + 输入区 */
+.chat-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+.chat-toolbar .ant-select { flex: 1; min-width: 0; }
+.chat-toolbar .ant-select-selector {
+  background: rgb(255 255 255 / 0.06) !important;
+  border-color: var(--glass-line) !important;
+  color: var(--glass-ink) !important;
+  border-radius: 10px !important;
+}
+.chat-dm-tip {
+  flex: none;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--accent-hover);
+  background: var(--accent-soft);
+}
+
+.chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 2px 8px;
+}
+.chat-list::-webkit-scrollbar { width: 6px; }
+.chat-list::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.18); border-radius: 3px; }
+
+.chat-empty {
+  margin: auto;
+  color: var(--glass-ink-3, rgb(255 255 255 / 0.6));
+  font-size: 12px;
+}
+
+.chat-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+}
+.chat-msg.mine {
+  flex-direction: row-reverse;
+}
+
+.chat-avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.chat-bubble-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  max-width: 82%;
+}
+.chat-msg.mine .chat-bubble-wrap { align-items: flex-end; }
+
+.chat-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--glass-ink-2, rgb(255 255 255 / 0.78));
+}
+.chat-time { color: rgb(255 255 255 / 0.5); }
+
+.chat-bubble {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border-top-left-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid var(--glass-line);
+  color: var(--glass-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.chat-msg.mine .chat-bubble {
+  border-top-left-radius: 12px;
+  border-top-right-radius: 4px;
+  background: rgb(14 159 143 / 0.35);
+  border-color: rgb(14 159 143 / 0.5);
+}
+
+.chat-error {
+  flex: none;
+  font-size: 12px;
+  color: #ff8f8f;
+  padding: 0 2px;
+}
+
+.chat-input {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid var(--glass-line);
+}
+.chat-input .ant-input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--glass-ink) !important;
+  resize: none;
+  font-size: 13px;
+  padding: 2px 4px;
+}
+.chat-input .ant-input::placeholder { color: rgb(255 255 255 / 0.45); }
+
+.chat-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* 文件附件气泡(M2.4) */
+.chat-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 180px;
+}
+.chat-file-icon { flex: none; font-size: 16px; color: var(--accent-hover); }
+.chat-file-info { flex: 1; min-width: 0; }
+.chat-file-name {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-file-meta { font-size: 11px; color: rgb(255 255 255 / 0.6); }
+.chat-file-dl {
+  flex: none;
+  font-size: 12px;
+  color: var(--accent-hover);
+  text-decoration: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgb(14 159 143 / 0.25);
+}
+.chat-file-dl:hover { background: rgb(14 159 143 / 0.4); }

@@ -2,6 +2,27 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-03 · Phase 3 第二批：旧 UI 移植 + 设备检测 + 虚拟背景
+
+**提交**：（待回填）
+
+**更新**：
+- 前端移植旧 demo 的液态玻璃设计系统与首页/会中页布局：`glass.css`、`index.css`、`JoinMeetingPage.css`、`EmceePage.css`、`VideoTile.css`、`SettingsModal.css`、`DeviceCheck.css`、`MediaEffectsPanel.css` 与壁纸；antd 深色玻璃主题（`theme/tokens`）。
+- 设备检测：摄像头预览（分辨率档位）、麦克风电平与耳机监听、扬声器测试音；设备选择写入 localStorage，入会时按设备约束采集。
+- 虚拟背景：官方 `@livekit/track-processors` + MediaPipe 0.10.14；`predev/prebuild` 自动同步 wasm（不入库）、模型入库；会中设置抽屉可切换模糊/自定义图片。
+- 会中设置：`switchActiveDevice` 切换摄像头/麦克风/扬声器；虚拟背景在相机开启后生效。
+- 首页改为旧版导航轨 + 玻璃窗体 + 功能卡片 + 快速加入条；会中页改为旧版玻璃顶栏、宫格、Dock 与成员/聊天抽屉。
+
+**新特性**：
+- 入会前可完成设备检测；会中可切换设备与虚拟背景；视觉回归旧 demo 的液态玻璃设计。
+
+**遗留**：
+- 旧首页的预约会议/月历未搬（后端尚无预约接口）。
+- 私聊/文件传输、字幕条与纪要面板未做（字幕/纪要在 Phase 5）。
+- 虚拟背景与摄像头取流需真机人工验收。
+
+**验收**：`tsc --noEmit && vite build` 通过；首页与设备检测弹层已用浏览器截图确认；真机摄像头/虚拟背景待人工验收。
+
 ## 2026-12-03 · Phase 3 核心交互（第一批）
 
 **提交**：`16d69dc`（feat(meeting): Phase 3 核心交互与三路画质选择）。

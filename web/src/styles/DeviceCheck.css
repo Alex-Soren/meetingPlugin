@@ -1,0 +1,46 @@
+/* 设备检测: 三个 Tab, 各有 预览区 + 控制行 + 说明行 */
+
+.device-check .ant-tabs-nav { margin-bottom: 16px; }
+
+.check-pane { display: flex; flex-direction: column; gap: 12px; }
+
+/* 预览区 */
+.check-stage {
+  position: relative;
+  height: 260px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+.check-video { width: 100%; height: 100%; object-fit: contain; }
+.check-stage-level,
+.check-stage-speaker { display: flex; align-items: center; justify-content: center; }
+
+/* 麦克风音量条 */
+.level-meter { display: flex; align-items: center; justify-content: center; gap: 5px; width: 70%; height: 55%; }
+.level-meter i {
+  flex: 1;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.12);
+  transition: background 0.08s;
+}
+.level-meter i.on { background: var(--accent); }
+.level-meter i.hot { background: #faad14; }
+
+/* 状态徽章 */
+.check-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+  font-size: 13px;
+  padding: 3px 10px;
+}
+
+/* 控制行 */
+.check-controls { display: flex; align-items: center; gap: 10px; }
+.check-inline-hint { flex: 1; font-size: 13px; color: var(--glass-ink-2); }
+
+/* 说明行 */
+.check-info { font-size: 12px; color: var(--glass-ink-3); min-height: 18px; word-break: break-all; }

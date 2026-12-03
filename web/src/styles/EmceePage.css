@@ -1,0 +1,334 @@
+/* 会中页: 顶栏 + (共享区 | 视频宫格) + Dock + 成员抽屉
+   材质由 glass.css 的 .glass-regular / .glass-clear 提供(深色玻璃 + 浅色字), 这里只管布局。 */
+
+.emcee-page {
+  position: relative;
+  z-index: 1;
+  height: 100vh;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- 重连横幅 ---- */
+.reconnect-banner {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--glass-ink);
+  border: 1px solid rgb(250 173 20 / 0.5);
+  background: rgb(18 20 26 / 0.9);
+  border-radius: 999px;
+  box-shadow: var(--glass-shadow);
+}
+
+/* ---- 顶栏 ---- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  height: 50px;
+  font-size: 14px;
+  flex: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.topbar .live {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--danger);
+  box-shadow: 0 0 8px rgb(229 72 77 / 0.6);
+  animation: emcee-pulse 2s infinite;
+}
+@keyframes emcee-pulse { 50% { opacity: 0.4; } }
+.topbar .num { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--glass-ink); flex: none; }
+.topbar .topic {
+  color: var(--glass-ink-2);
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar .spacer { flex: 1; }
+.topbar .net { font-size: 13px; color: var(--accent-hover); font-weight: 600; flex: none; }
+
+/* ---- M2.1 布局切换(顶栏) ---- */
+.layout-switch {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.08);
+}
+.ls-btn {
+  appearance: none; border: 0; background: transparent;
+  font-family: inherit; cursor: pointer;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 12px; font-weight: 500;
+  padding: 4px 10px; border-radius: 8px;
+  transition: background 0.15s, color 0.15s;
+}
+.ls-btn:hover { color: var(--glass-ink); }
+.ls-btn.active { color: var(--glass-ink); background: rgb(14 159 143 / 0.4); }
+
+/* ---- M2.1 宫格分页条 ---- */
+.grid-pager {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 0 2px;
+}
+.pager-btn {
+  appearance: none; border: 1px solid var(--glass-line); background: rgb(255 255 255 / 0.06);
+  font-family: inherit; cursor: pointer;
+  color: var(--glass-ink);
+  width: 28px; height: 24px; border-radius: 8px;
+  font-size: 14px; line-height: 1;
+  transition: background 0.15s;
+}
+.pager-btn:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); }
+.pager-btn:disabled { opacity: 0.35; cursor: default; }
+.pager-label { font-size: 12px; color: var(--glass-ink-2); font-variant-numeric: tabular-nums; }
+
+/* ---- M2.1 演讲者模式: 舞台 + 底部缩略条 ---- */
+/* 宫格瓦片包装层不参与布局(display:contents), 让 .vtile 直接成为栅格项保持拉伸 */
+.tile-grid > div { display: contents; }
+.speaker-mode {
+  flex: 1; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.speaker-stage { flex: 1; min-height: 0; display: flex; }
+.speaker-stage-wrap { flex: 1; min-width: 0; display: flex; }
+.speaker-stage-wrap .vtile { flex: 1; }
+.speaker-strip {
+  flex: none; height: 116px;
+  display: flex; gap: 8px;
+  overflow-x: auto; overflow-y: hidden;
+  padding-bottom: 2px;
+}
+.speaker-strip::-webkit-scrollbar { height: 6px; }
+.speaker-strip::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.18); border-radius: 3px; }
+.speaker-thumb { flex: none; width: 160px; height: 100%; display: flex; }
+.speaker-thumb .vtile { flex: 1; }
+
+/* 常驻音频层(不显示, 仅承载 <audio> 元素) */
+.audio-deck { display: none; }
+
+/* SDK 注入的页面级 <audio> 元素(远端音频播放)不显示原生控件 */
+.emcee-page audio:not([controls]) { display: none !important; }
+
+/* ---- 主区: 共享 + 宫格 ---- */
+.emcee-main { flex: 1; display: flex; gap: 12px; min-height: 0; }
+
+/* 屏幕共享区(sdk 契约元素: screenshare-video/info/resolution/participant-id) */
+.screenshare-area, .screenshare-off { display: none; }
+.screenshare-on {
+  display: flex; flex-direction: column; flex: 1; min-width: 0;
+  padding: 10px; border-radius: var(--r-panel);
+  position: relative; isolation: isolate;
+}
+.screenshare-on::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: var(--glass-fill-panel);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(130%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(130%);
+  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-line), var(--glass-shadow);
+}
+.screenshare-on .ss-info {
+  display: flex; align-items: center; gap: 10px; padding: 2px 6px 10px;
+  font-size: 13px; color: var(--glass-ink-2);
+}
+#screenshare-video {
+  flex: 1; min-height: 0; width: 100%;
+  border-radius: 12px; object-fit: contain;
+  background: rgb(0 0 0 / 0.5);
+}
+
+/* 共享时宫格收为右侧缩略列 */
+.emcee-main:has(.screenshare-on) .tile-grid {
+  width: 190px; flex: none;
+  grid-template-columns: 1fr !important;
+}
+
+/* 宫格: 人数档位(data-count) */
+.tile-grid {
+  flex: 1; min-width: 0;
+  display: grid; gap: 12px;
+  grid-auto-rows: 1fr;
+}
+.tile-grid[data-count='1'] { grid-template-columns: 1fr; }
+.tile-grid[data-count='2'] { grid-template-columns: repeat(2, 1fr); }
+.tile-grid[data-count='4'] { grid-template-columns: repeat(2, 1fr); }
+.tile-grid[data-count='6'] { grid-template-columns: repeat(3, 1fr); }
+.tile-grid[data-count='9'] { grid-template-columns: repeat(3, 1fr); }
+.tile-grid[data-count='12'] { grid-template-columns: repeat(4, 1fr); }
+.tile-grid[data-count='16'] { grid-template-columns: repeat(4, 1fr); }
+
+/* ---- 底部控制栏 Dock ---- */
+.dock {
+  align-self: center;
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 12px;
+  flex: none;
+}
+.dock-btn {
+  /* 用 <button> 保证键盘可达; 清掉浏览器默认样式 */
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  min-width: 64px; height: 60px; padding: 0 10px;
+  border-radius: 14px; cursor: pointer;
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--glass-ink);
+  transition: background 0.15s, transform 0.12s;
+}
+/* 聊天未读角标 */
+.dock-badge {
+  position: absolute; top: 4px; right: 10px;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 999px; background: #E5484D; color: #fff;
+  font-size: 10px; line-height: 16px; text-align: center; font-weight: 600;
+}
+.dock-btn .anticon { font-size: 20px; color: var(--glass-ink); }
+.dock-btn span { font-size: 12px; color: var(--glass-ink); font-weight: 500; white-space: nowrap; }
+.dock-btn:hover { background: rgb(255 255 255 / 0.1); }
+.dock-btn:active { transform: scale(0.94); }
+.dock-btn:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 1px; }
+.dock-btn.active { background: rgb(255 255 255 / 0.14); }
+/* 关闭态: 图标与文字转红 */
+.dock-btn.off .anticon, .dock-btn.off span { color: #ff7875; }
+.dock-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+/* 离开 / 结束 */
+.dock-btn.leave { background: rgb(255 255 255 / 0.1); }
+.dock-btn.leave:hover { background: rgb(255 255 255 / 0.18); }
+.dock-btn.end { background: var(--danger); }
+.dock-btn.end .anticon, .dock-btn.end span { color: #fff; }
+.dock-btn.end:hover { background: #d93840; }
+.dock-sep {
+  width: 1px; height: 32px; flex: none; margin: 0 4px;
+  background: var(--glass-line);
+}
+
+/* ---- 右侧成员抽屉 ---- */
+.drawer {
+  position: fixed;
+  top: 12px; right: 12px; bottom: 12px;
+  width: 300px; z-index: 40;
+  display: flex; flex-direction: column;
+  padding: 16px 12px 12px;
+  border-radius: var(--r-panel);
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 4px 8px;
+  color: var(--glass-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* 抽屉双 Tab(成员/聊天) */
+.drawer-tabs { display: flex; align-items: center; gap: 4px; }
+.drawer-tab {
+  appearance: none; border: 0; background: transparent;
+  font-family: inherit;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 14px; font-weight: 600;
+  padding: 6px 10px; border-radius: 10px; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.drawer-tab:hover { background: rgb(255 255 255 / 0.08); }
+.drawer-tab.active { color: var(--glass-ink); background: rgb(255 255 255 / 0.12); }
+.drawer-actions { display: flex; gap: 8px; margin: 10px 0; padding: 0 2px; }
+.drawer-actions .ant-btn { flex: 1; }
+.drawer-list { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.drawer-list::-webkit-scrollbar { width: 6px; }
+.drawer-list::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.18); border-radius: 3px; }
+
+/* 成员行(memberPoll 的 Row/Col 结构 → 紧凑行) */
+.drawer-list .memberStyle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 8px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--glass-ink);
+  transition: background 0.15s;
+}
+.drawer-list .memberStyle:hover { background: rgb(255 255 255 / 0.08); }
+.drawer-list .memberStyle > .ant-col { max-width: none; }
+.drawer-list .memberStyle > .ant-col:first-child {
+  flex: 1;
+  min-width: 0;
+  width: auto !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drawer-list .memberStyle .ant-btn { flex: none; font-size: 12px; }
+.drawer-list .memberStyle .rigStyle { margin-left: auto; }
+.drawer-list .memberStyle .rigStyle .ant-col { max-width: none; width: auto; }
+.drawer-invite {
+  margin-top: 8px;
+  text-align: center; font-size: 13px; font-weight: 500; cursor: pointer;
+  padding: 10px 0; border-radius: 10px; color: var(--accent-hover);
+  background: var(--accent-soft);
+  transition: background 0.15s;
+}
+.drawer-invite:hover { background: rgb(14 159 143 / 0.3); }
+
+/* ---- 主持人离开弹层 ---- */
+.host-exit { width: 260px; }
+.host-exit-title { font-size: 13px; color: var(--glass-ink); margin-bottom: 10px; line-height: 1.5; }
+.host-exit-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.host-exit-empty { font-size: 13px; color: var(--glass-ink-3); padding: 6px 0; }
+.host-exit-warn { margin-top: 8px; font-size: 12px; color: var(--glass-ink-3); line-height: 1.5; }
+
+/* ---- 会控 / Ingress 面板里的原生控件深色化 ----
+   这几个面板逻辑未动, 仍是原生 <input>/<select>/<button>, 只做最小样式适配 */
+.meetset input[type='text'],
+.ingressSet input[type='text'] {
+  height: 30px; padding: 0 8px;
+  color: var(--glass-ink);
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid var(--glass-line);
+  border-radius: 8px;
+  outline: none;
+}
+.meetset input[type='text']:focus,
+.ingressSet input[type='text']:focus { border-color: var(--accent); }
+.meetset select,
+.ingressSet select {
+  height: 30px; padding: 0 8px;
+  color: var(--glass-ink);
+  background: rgb(30 33 42 / 0.98);
+  border: 1px solid var(--glass-line);
+  border-radius: 8px;
+}
+.meetset button,
+.ingressSet button {
+  padding: 4px 10px;
+  color: var(--glass-ink);
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid var(--glass-line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.meetset button:hover,
+.ingressSet button:hover { background: rgb(255 255 255 / 0.16); }
+.meetset label,
+.ingressSet label { color: var(--glass-ink); font-size: 13px; }
+.meetset > div, .ingressSet > div { margin-bottom: 8px; }

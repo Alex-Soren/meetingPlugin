@@ -1,0 +1,135 @@
+/* 视频瓦片
+   摄像头开: 视频画面 + 左下角名字条
+   摄像头关: 头像 + 头像下方的名字(含麦克风状态)
+   <video>/<audio> 两个元素常驻(见 VideoTile.tsx 的 SDK 契约说明) */
+
+.vtile {
+  position: relative;
+  border-radius: var(--tile-radius);
+  overflow: hidden;
+  background: rgb(18 20 26 / 0.55);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+  /* 让头像/名字能按瓦片自身大小缩放(cqh): 单人满屏时大, 多人宫格里小 */
+  container-type: size;
+  transition: box-shadow 0.15s ease;
+}
+.vtile-speaking {
+  /* boxShadow 由 speakerBorder() 内联注入(音量插值) */
+}
+
+/* ---- SDK 媒体挂载点 ---- */
+.vtile-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: rgb(0 0 0 / 0.35);
+}
+.vtile-audio {
+  display: none;
+}
+
+/* ---- 摄像头关闭: 头像 + 名字(整体居中) ---- */
+.vtile-idle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+  background: linear-gradient(160deg, rgb(48 53 66 / 0.5) 0%, rgb(18 20 26 / 0.72) 100%);
+}
+.vtile .vtile-avatar {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  /* antd 头像靠 line-height 给内容定位(默认 32px 尺寸对应 30px 行高)。
+     这里的尺寸由 CSS 控制并随瓦片放大, 行高不会跟着变, 图标就会挤在顶部的行框里往上飘。
+     改用 flex 精确居中, 不依赖行高。 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-shadow: inset 0 1.5px 1px -1px rgb(255 255 255 / 0.5), 0 8px 24px rgb(0 0 0 / 0.35);
+}
+.vtile .vtile-avatar .anticon { font-size: 36px; }
+.vtile-idle-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--glass-ink);
+}
+
+/* 按瓦片高度缩放(容器查询单位); 不支持的浏览器沿用上面的固定值 */
+@supports (font-size: 1cqh) {
+  .vtile-idle { gap: clamp(10px, 2.4cqh, 22px); }
+  .vtile .vtile-avatar { width: clamp(64px, 18cqh, 168px); height: clamp(64px, 18cqh, 168px); }
+  .vtile .vtile-avatar .anticon { font-size: clamp(28px, 7.5cqh, 70px); }
+  .vtile-idle-name { font-size: clamp(14px, 2.6cqh, 24px); gap: clamp(6px, 1.2cqh, 12px); }
+}
+
+/* ---- 摄像头开启: 左下角名字条(叠在画面上) ---- */
+.vtile-namebar {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--glass-ink);
+  background: rgb(18 20 26 / 0.72);
+  padding: 4px 12px;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+/* ---- 名字条内的元素(两种形态共用) ---- */
+.vtile-mic { font-size: 1em; color: var(--glass-ink-2); flex: none; }
+.vtile-mic.muted { color: #ff7875; }
+.vtile-nm {
+  min-width: 0;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vtile-self { color: var(--glass-ink-2); font-weight: 400; }
+.vtile-tag {
+  margin: 0;
+  margin-left: 2px;
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 6px;
+}
+
+/* ---- M2.2 画中画入口(悬浮显示, 激活时常显) ---- */
+.vtile-pip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.vtile:hover .vtile-pip,
+.vtile-pip.active { opacity: 1; }
+.vtile-pip-btn {
+  appearance: none; border: 1px solid var(--glass-line);
+  background: rgb(18 20 26 / 0.75);
+  color: var(--glass-ink);
+  font-family: inherit; cursor: pointer;
+  font-size: 11px; font-weight: 500;
+  padding: 4px 8px; border-radius: 8px;
+  transition: background 0.15s;
+}
+.vtile-pip-btn:hover { background: rgb(14 159 143 / 0.5); }

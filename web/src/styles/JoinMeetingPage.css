@@ -1,0 +1,343 @@
+/* 首页: 导航轨 + 主窗体(左栏: 功能入口 + 月历 | 右栏: 所选日期的会议) + 快速加入条
+   材质由 glass.css 的 .lg 提供, 这里只管布局与文字层级。
+   字号纪律: 正文 14px 起, 辅助不低于 12px。 */
+
+.home-app {
+  position: relative;
+  z-index: 1;
+  /* 外层 .container 已经是 100vh, 这里填满它即可 —— 自己再写 100vh 会和父容器叠加、把整页撑出滚动条 */
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+}
+
+/* ---- 左导航轨 ---- */
+.home-rail {
+  width: 76px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 0 12px;
+}
+.rail-avatar {
+  background: linear-gradient(135deg, #3b6ea5, #8a5aa8);
+  margin-bottom: 14px;
+  box-shadow: inset 0 1.5px 1px -1px rgb(255 255 255 / 0.7), 0 4px 12px rgb(0 0 0 / 0.35);
+}
+.rail-item {
+  width: 58px;
+  padding: 9px 0;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--glass-ink-2);
+  transition: background 0.15s, color 0.15s;
+}
+.rail-item .anticon { font-size: 18px; }
+.rail-item:hover { background: rgb(255 255 255 / 0.08); color: var(--glass-ink); }
+.rail-item.active { background: var(--accent-soft); color: var(--accent-hover); font-weight: 600; }
+.rail-item.disabled { opacity: 0.45; cursor: not-allowed; }
+.rail-spacer { flex: 1; }
+
+/* ---- 主窗体 ---- */
+.home-window {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.home-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 32px 44px 20px;
+  gap: 36px;
+  overflow: auto;
+}
+
+/* ---- 左栏: 功能入口 + 月历 ----
+   四个入口是通栏卡片竖排、按栏高均分(不再是一角上的 2×2 小磁贴),
+   月历常驻在下面(原先藏在左轨「日历」的弹层里) —— 栏内从上到下都有内容,
+   视觉重量才和右栏对得上。 */
+.home-side {
+  flex: none;
+  width: 340px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.home-actions {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+/* 图标方块随窗口高度缩放(44~60px): 窗口越高卡片越高, 图标跟着长大才不显空 */
+.action-card {
+  --chip: clamp(44px, 5.4vh, 60px);
+  flex: 1 1 0;
+  min-height: 80px;
+  max-height: 150px;
+  appearance: none;
+  border: 0;
+  padding: 0 18px 0 16px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--glass-ink);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.16s, box-shadow 0.16s;
+}
+.action-card:hover {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.action-card:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+.action-card:active .action-icon { transform: scale(0.95); }
+/* 图标: 单色玻璃小方块(与面板同材质体系), 不用高饱和的色块 */
+.action-icon {
+  flex: none;
+  width: var(--chip);
+  height: var(--chip);
+  border-radius: calc(var(--chip) * 0.33);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--glass-ink);
+  font-size: calc(var(--chip) * 0.46);
+  background: linear-gradient(155deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.07) 65%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.38),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 8px 20px rgb(0 0 0 / 0.28);
+  transition: transform 0.16s, background 0.16s, box-shadow 0.16s;
+}
+.action-card:hover .action-icon {
+  transform: translateY(-1px);
+  background: linear-gradient(155deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.12) 65%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 12px 26px rgb(0 0 0 / 0.34);
+}
+.action-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.action-label { font-size: clamp(16px, 1.6vh, 18px); font-weight: 600; line-height: 1.3; }
+.action-caption {
+  font-size: 13px;
+  color: var(--glass-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.action-chev {
+  flex: none;
+  font-size: 12px;
+  color: var(--glass-ink-3);
+  transition: transform 0.16s, color 0.16s;
+}
+.action-card:hover .action-chev { transform: translateX(2px); color: var(--glass-ink); }
+
+/* 月历面板: 与入口卡片同一套卡片语言 */
+.home-month {
+  flex: none;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+
+/* ---- 右列: 所选日期的会议 ---- */
+.home-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-left: 36px;
+  border-left: 1px solid var(--glass-line);
+}
+
+/* 标题行: 日期 + 日期切换 */
+.cal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.home-date {
+  font-size: 30px !important;
+  font-weight: 600 !important;
+  margin: 0 0 2px !important;
+  color: var(--glass-ink) !important;
+  line-height: 1.25 !important;
+}
+.cal-nav { display: flex; align-items: center; gap: 2px; margin-top: 4px; }
+.cal-nav .ant-btn { color: var(--glass-ink-2); }
+.cal-nav .ant-btn:hover { color: var(--glass-ink); background: rgb(255 255 255 / 0.08) !important; }
+.cal-nav .ant-btn:disabled { color: var(--glass-ink-3); background: transparent !important; opacity: 0.55; }
+.cal-today { font-size: 13px; padding: 0 8px; }
+.home-sub { display: block; font-size: 13px; margin-bottom: 20px; }
+
+/* 会议列表 */
+.home-list-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--glass-ink);
+}
+.home-list-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-hover);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.home-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.meet-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+  transition: background 0.15s;
+}
+.meet-row:hover { background: rgb(255 255 255 / 0.1); }
+/* 已结束的会议: 退后一档但仍可读(不用降透明度, 那样在玻璃上看不清) */
+.meet-row.is-ended { background: rgb(255 255 255 / 0.03); }
+.meet-row.is-ended:hover { background: rgb(255 255 255 / 0.06); }
+.meet-row.is-ended .meet-time { color: var(--glass-ink-2); font-weight: 500; }
+.meet-row.is-ended .meet-name { color: var(--glass-ink-2); font-weight: 400; }
+.meet-time {
+  flex: none;
+  width: 56px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--accent-hover);
+  font-variant-numeric: tabular-nums;
+}
+.meet-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.meet-name { font-size: 15px; font-weight: 500; color: var(--glass-ink); }
+.meet-meta { font-size: 13px !important; }
+
+/* 状态小标签: 未开始(素底) / 进行中(强调色) / 已结束(描边) */
+.meet-state {
+  display: inline-block;
+  flex: none;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 20px;
+  background: rgb(255 255 255 / 0.1);
+  color: var(--glass-ink-2);
+}
+.meet-state.is-running { background: var(--accent-soft); color: var(--accent-hover); font-weight: 600; }
+.meet-state.is-ended { background: transparent; box-shadow: inset 0 0 0 1px var(--glass-line); color: var(--glass-ink-3); }
+/* 状态 + 操作靠右成一组 */
+.meet-tail { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.meet-tail .ant-btn-text { color: var(--glass-ink-2); }
+.meet-tail .ant-btn-text:hover { color: var(--glass-ink); }
+.meet-tail .ant-btn-text.ant-btn-dangerous { color: var(--danger); }
+
+/* 空状态: 图标 + 标题 + 说明 + 两个入口 */
+.home-empty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+}
+.home-empty-icon {
+  width: 78px;
+  height: 78px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  color: var(--glass-ink-2);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 70%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    inset 0 0 0 1px var(--glass-line),
+    0 12px 26px rgb(0 0 0 / 0.22);
+}
+.home-empty-title {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: var(--glass-ink) !important;
+}
+.home-empty-desc { font-size: 14px; }
+.home-empty-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+/* 底部快速加入条 */
+.home-quickbar {
+  flex: none;
+  display: flex;
+  gap: 12px;
+  padding: 16px 44px 20px;
+  border-top: 1px solid var(--glass-line);
+}
+.quick-input { flex: 1; }
+.quick-go { flex: none; min-width: 96px; }
+
+/* 滚动条 */
+.home-list::-webkit-scrollbar, .home-main::-webkit-scrollbar { width: 6px; height: 6px; }
+.home-list::-webkit-scrollbar-thumb, .home-main::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.18);
+  border-radius: 3px;
+}
+
+/* ---- 矮窗口(笔记本横屏): 整体收紧一档, 左栏不出滚动条 ---- */
+@media (max-height: 900px) {
+  .home-main { padding-top: 24px; padding-bottom: 16px; }
+  .home-side { gap: 16px; }
+  .home-actions { gap: 16px; }
+  .action-card { min-height: 72px; max-height: 108px; }
+  .home-month { padding: 10px 12px; }
+  .home-month .mini-month-day { height: 32px; }
+}
+@media (max-height: 800px) {
+  .home-main { padding-top: 20px; padding-bottom: 14px; }
+  .home-quickbar { padding: 12px 44px 14px; }
+  .home-side { gap: 12px; }
+  .home-actions { gap: 12px; }
+  .action-card { --chip: 40px; min-height: 60px; max-height: 84px; gap: 12px; padding: 0 14px 0 12px; border-radius: 16px; }
+  .action-label { font-size: 16px; }
+  .home-month { padding: 8px 10px; }
+  .home-month .mini-month-day { height: 28px; font-size: 13px; }
+  .mini-month-legend { display: none; }
+}

@@ -34,6 +34,8 @@ node_modules/
 web/dist/
 web/build/
 web/src-tauri/target/
+# 虚拟背景 wasm 运行时（构建前从依赖同步，不入库；模型 tflite 入库）
+web/public/track-processors/[0-9]*/
 
 # IDE
 .idea/

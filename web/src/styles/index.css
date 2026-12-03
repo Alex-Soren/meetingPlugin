@@ -1,0 +1,407 @@
+/* 基础重置。
+   颜色/字号/背景由 theme/glass.css 统一给出(它在本文件之后加载);
+   这里不再写死黑白与 12px —— 旧值 body{color:white;font-size:12px} 是深色主题残留,
+   12px 基准也是小字发糊的成因之一。 */
+body {
+  padding: 0;
+  margin: 0;
+  height: 100vh;
+  font-family: -apple-system, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  /* 不设 -webkit-font-smoothing: antialiased —— 只在 macOS 生效, 且会让深底浅字更细更淡 */
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+a {
+  color: var(--accent-hover, #14b3a1);
+}
+
+a:hover {
+  opacity: 0.85;
+}
+
+/* 应用根容器: 内边距交给各页面自己控制(首页 12px / 会中页 12px), 这里不再统一撑开。
+   注意: 旧 demo 曾在下面的媒体查询里给 .container 加 padding: 8px、width: 165vh / 100vw,
+   与页面自己的 100vh 叠加后在 1440 / 1366 宽的笔记本上必然出现横竖滚动条(100vw 还会把滚动条算进去),
+   2026-11-24 已删除 —— .container 的尺寸只在这里定义。 */
+.container {
+  box-sizing: border-box;
+  height: 100vh;
+}
+
+.prejoin {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.prejoin main {
+  width: 750px;
+}
+
+.prejoin h2 {
+  text-align: center;
+  margin-top: 30px;
+}
+
+.prejoin hr {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.prejoin footer {
+  font-size: 14px;
+  margin-top: 50px;
+  margin-bottom: 40px;
+}
+
+.entrySection {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 40px;
+  gap: 0.8rem;
+}
+
+@media only screen and (max-width: 800px) {
+  .entrySection {
+    grid-template-columns: 1fr;
+    margin-top: 20px;
+    gap: 20px;
+  }
+
+  .prejoin main {
+    width: 100%;
+  }
+}
+
+@media only screen and (max-width: 1500px) {
+  .vc-panel {
+    width: 100vh;
+    height: 50vh;
+  }
+}
+
+@media only screen and (max-width: 2000px) {
+  .vc-panel {
+    width: 800px;
+    height: 300px;
+  }
+}
+
+.entrySection .label {
+  font-weight: 900;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.entrySection input {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  font-size: 16px;
+  background-color: transparent;
+  color: white;
+  padding: 8px;
+}
+
+.entrySection input[type='text'] {
+  width: calc(100% - 16px);
+}
+
+.entrySection div {
+  vertical-align: middle;
+}
+
+.videoSection {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-top: 20px;
+}
+
+.videoSection video {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.videoSection .placeholder {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: #2f2f2f;
+}
+
+.controlSection {
+  margin-top: 30px;
+  display: grid;
+  grid-template-columns: auto auto minmax(100px, min-content);
+}
+
+.controlSection .right {
+  grid-column: 3 / 4;
+}
+
+.roomContainer {
+  height: calc(100vh - 100px);
+}
+
+.topBar {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.topBar .right {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.iconButton {
+  cursor: pointer;
+}
+
+.iconButton:disabled {
+  cursor: auto;
+}
+
+.participantCount {
+  font-size: 14px;
+}
+
+.participantCount span {
+  display: inline-block;
+  margin-left: 5px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, fit-content(120px)) auto;
+  gap: 8px;
+}
+
+.options label {
+  text-align: center;
+  margin-left: 0.2rem;
+  font-size: 0.9rem;
+}
+
+/******** 后加样式 **********/
+
+.tabTitle {
+  list-style: none;
+  padding: 5px 0px;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  font-size: 18px;
+  color: var(--glass-ink, #f5f6f8);
+}
+
+.rowStyle {
+  padding: 5px;
+}
+
+.colTitle {
+  font-size: 16px;
+  color: var(--glass-ink, #f5f6f8);
+}
+
+.tabStyle {
+  color: var(--glass-ink-2, rgb(255 255 255 / 0.78));
+}
+
+.upContainer {
+  height: 100%;
+}
+
+.leftContainer,
+.rightContainer {
+  height: 90vh;
+}
+
+.leftDownContainer {
+  margin: 5px 0;
+}
+
+.rightDownContainer {
+  height: 10vh;
+}
+
+.leftDownItem {
+  margin: 0 5px;
+}
+
+.midStyle {
+  display: flex;
+  justify-content: center;
+}
+
+.rigStyle {
+  display: flex;
+  justify-content: right;
+}
+
+.iconStyle {
+  display: inline-block;
+  width: 20px;
+}
+
+.meetset div {
+  cursor: pointer;
+}
+
+#participants-area,#watchend-area {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+#participants-area > .participant,#watchend-area > .participant {
+  width: 100%;
+}
+
+#participants-area > .participant::before,#watchend-area > .participant::before {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 0;
+  padding-bottom: calc(100% / (16 / 9));
+}
+
+.participant {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  border-radius: 5px;
+  border: 3px solid rgba(0, 0, 0, 0);
+  overflow: hidden;
+}
+.participant video {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #aaa;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.participant .info-bar {
+  position: absolute;
+  width: 100%;
+  bottom: 0;
+  display: grid;
+  color: #eee;
+  padding: 2px 8px 2px 8px;
+  background-color: rgba(0, 0, 0, 0.35);
+  grid-template-columns: minmax(50px, auto) 1fr minmax(50px, auto);
+  z-index: 5;
+}
+
+.participant .size {
+  text-align: center;
+}
+
+.participant .right {
+  text-align: right;
+}
+
+.participant.speaking {
+  border: 3px solid rgba(94, 166, 190, 0.7);
+}
+
+.participant .mic-off {
+  color: #d33;
+  text-align: right;
+}
+
+.participant .mic-on {
+  text-align: right;
+}
+
+.participant .connection-excellent {
+  color: green;
+}
+
+.participant .connection-good {
+  color: orange;
+}
+
+.participant .connection-poor {
+  color: red;
+}
+
+#screenshare-area {
+  position: relative;
+  margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
+  display: none;
+}
+
+#screenshare-area video {
+  max-width: 900px;
+  max-height: 900px;
+  border: 3px solid rgba(0, 0, 0, 0.5);
+}
+
+.listMember {
+  margin-top: 30px;
+}
+
+.memberStyle {
+  margin-top: 8px;
+}
+
+.numStyleNR {
+  text-align: center;
+}
+.react-datepicker-popper{
+  width: 360px;
+}
+.video_content{
+  width: 600px;
+  height: 600px;
+  margin-bottom: 30px;
+}
+.button_control{
+  width: 600px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.headend_page{
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.video_content .participant{
+  width: 100%;
+  height: 100%;
+}
+.intercom_list{
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+.choose_operate{
+  width: 130px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+
+/* 无障碍(apple-design skill · liquid-glass 检查清单第5条): Reduce Motion 时停掉全部动画/过渡。
+   全仓唯一 infinite 动画是顶栏 LIVE 红点(emcee-pulse), 其含义由红点与文字承载, 去动画不丢信息。
+   !important 是惯例做法: 各组件 transition 声明分散且选择器更具体, 只能由此全局块压制。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
