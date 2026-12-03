@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Room, RoomEvent, Track } from 'livekit-client'
+import { Room, RoomEvent, Track, VideoPresets, VideoQuality } from 'livekit-client'
 import type {
   Participant,
   RemoteParticipant,
@@ -66,7 +66,20 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   const [sharing, setSharing] = useState(false)
 
   useEffect(() => {
-    const room = new Room()
+    const room = new Room({
+      // 本地/小会优先清晰度：不做自适应降档，订阅端强制 HIGH 层
+      adaptiveStream: false,
+      dynacast: false,
+      videoCaptureDefaults: {
+        resolution: VideoPresets.h720.resolution,
+      },
+      publishDefaults: {
+        simulcast: true,
+        videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
+        videoEncoding: { maxBitrate: 2_500_000, maxFramerate: 30 },
+        degradationPreference: 'maintain-resolution',
+      },
+    })
     roomRef.current = room
 
     const upsert = (identity: string, patch: Partial<Tile>) => {
@@ -83,7 +96,10 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
 
     room.on(
       RoomEvent.TrackSubscribed,
-      (track: RemoteTrack, _pub: RemoteTrackPublication, participant: RemoteParticipant) => {
+      (track: RemoteTrack, publication: RemoteTrackPublication, participant: RemoteParticipant) => {
+        if (track.kind === Track.Kind.Video) {
+          publication.setVideoQuality(VideoQuality.HIGH)
+        }
         upsert(participant.identity, {
           name: participant.name || participant.identity,
           isHost: participant.attributes?.isHost === 'true',
