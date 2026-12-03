@@ -1,0 +1,29 @@
+# 变更登记簿
+
+约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
+
+## 2026-12-03 · Phase 1 工程框架搭建
+
+**提交**：本地已 `git add`（117 文件），按用户要求未提交；提交哈希待确认后回填。
+
+**更新**：
+- 新建独立项目 `meetingPlugin`（旧工程同级），Python 3.13 + FastAPI + Pydantic v2 + SQLAlchemy 2.x + Alembic + Poetry + Typer，镜像 tms 的工程约定。
+- 脚手架：`meeting/{main,cli,config,schemas,api,services,db,core,stt}`、`deploy/{local,dev}`、`web`（Vite+React）、`docs`。
+- 约束体系：`CLAUDE.md`/`AGENTS.md` + `docs/constraints/{architecture,coding,api,security}.md`。
+- 验收体系：`docs/modules/*/acceptance.md`（5 模块）+ `docs/phases/phase-1..6.md`。
+- AI 技能：`write-api-docs`、`create-api-endpoint`、`create-db-model`、`change-review`、`git-commit-push-workflow`、`product-requirement-to-prompt`、`acceptance-check`；`.ai/skills` 单一源 + Junction 同步脚本。
+
+**新特性**：
+- MCS 骨架可启动：`/health`、`/docs`、`/openapi.json`；房间/字幕/纪要为阶段化契约占位。
+- 契约单一源链路：`meeting/schemas` → `meeting export-openapi` → `contracts/openapi.yaml` → 前端 TS 生成。
+- 池调度骨架：`select_node` 支持 balanced/concentrated；官方 livekit-api 入会 token 签发。
+- 初始 Alembic 迁移：meeting（含 sfu_id）/ sfu_node / summary / user。
+- 本地部署物料：compose（postgres/redis/livekit + 可选 ollama/app）、livekit 单 UDP mux + node_ip 说明、nginx。
+
+**遗留**：
+- 会议生命周期、鉴权、webhook、池调度完整实现、字幕/纪要逻辑均为阶段化占位（Phase 2/4/5）。
+- 前端仅健康检查骨架，会议 UI 待 Phase 2/3。
+- 宿主端口避让已写入配置：postgres 55432、redis 56379、MCS 18000（本机 5432/6379/8000 被既有服务占用）；容器运行在 Windows Docker Desktop（desktop-linux）。
+- WSL 原生 docker 中的 meetingPlugin 容器与 旧工程 Prometheus 已清理（旧工程 Prometheus 镜像/配置/数据卷保留，可重建）。
+
+**验收**：Phase 1 通过 15/15（见 `docs/phases/phase-1-framework.md` 交付记录）。要点：poetry install 成功；compose 组件健康（postgres/redis/livekit）；alembic 建表 4 张；`/health` 200、`/docs` 200、桩端点 501 统一响应；OpenAPI→TS 生成链与字段传播（trace_id 1/1→0/0）验证；ruff/mypy 零错误、pytest 14/14；pre-commit 三项 Passed；技能 Junction 成功。

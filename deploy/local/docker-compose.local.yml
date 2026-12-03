@@ -1,0 +1,91 @@
+name: meeting-plugin-local
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-meeting}
+      POSTGRES_DB: ${POSTGRES_DB:-meeting}
+      # 本地开发用 trust 认证，避免脚手架模板携带口令；生产改为 scram + 密钥管理
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-meeting} -d ${POSTGRES_DB:-meeting}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "56379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    restart: unless-stopped
+    command: ["--config", "/etc/livekit.yaml"]
+    volumes:
+      - ../livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "7880:7880"       # 信令（ws）
+      - "7881:7881"       # ICE-TCP fallback
+      - "7882:7882/udp"   # 媒体（单端口 mux）
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # 可选：需要 AI 纪要时启用（镜像较大）
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollamadata:/root/.ollama
+
+  # 应用镜像（可选）：需要先有 poetry.lock 与 web 依赖
+  mcs:
+    profiles: ["app"]
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../dev/.env.dev
+    ports:
+      - "18000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    profiles: ["app"]
+    build:
+      context: ../../web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "19000:80"
+    depends_on:
+      - mcs
+
+volumes:
+  pgdata:
+  redisdata:
+  ollamadata:

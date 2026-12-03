@@ -1,0 +1,47 @@
+# meetingPlugin 配置示例。复制为 config.yaml 后按本机环境修改。
+# 约定：config.yaml 含真实口令，不入库（见 .gitignore / docs/constraints/security.md）。
+
+database:
+  # 异步驱动（FastAPI 运行时）；本地 trust 认证无口令，生产改用密钥管理
+  url: "postgresql+asyncpg://meeting@localhost:55432/meeting"
+  # 同步驱动（Alembic 迁移）
+  url_sync: "postgresql+psycopg2://meeting@localhost:55432/meeting"
+  pool_size: 10
+  max_overflow: 5
+
+redis:
+  # 运行时（房间/节点在线状态、转写流、号码池）
+  url: "redis://localhost:56379/0"
+  broker_url: "redis://localhost:56379/1"
+  backend_url: "redis://localhost:56379/2"
+  cache_url: "redis://localhost:56379/3"
+
+livekit:
+  # 与 deploy/livekit.yaml 的 keys 保持一致
+  api_key: "devkey"
+  api_secret: "dev-only-livekit-secret-0123456789"
+  # SFU 池：单机 compose 用配置清单；K8s 可改为服务发现
+  nodes:
+    - name: "sfu1"
+      api_url: "http://localhost:7880"
+      ws_url: "ws://localhost:7880"
+      metrics_url: "http://localhost:6789/metrics"
+      capacity:
+        rooms: 200
+        participants: 1000
+        publishers: 500
+        tx_mbps: 2000
+        rx_mbps: 2000
+
+stt:
+  engine: "funasr"        # funasr | sherpa
+  device: "cuda:0"        # CPU 兜底用 cpu
+  model_dir: "./models"
+  ollama_url: "http://localhost:11434"
+  summary_model: "qwen2.5:3b"
+
+storage:
+  path: "./local_storage"
+
+timezone: "Asia/Shanghai"
+env: "dev"

@@ -1,0 +1,29 @@
+# 官方 livekit-server 配置模板（零 fork）。
+# 关键点：
+# - udp_port 用单端口 mux，Docker 只需映射一个 UDP；不要设 port_range_start/end。
+# - node_ip 必须是客户端可达的宿主 IP（Docker NAT 下尤其重要），否则媒体连不通。
+# - keys 与 config.yaml 的 livekit.api_key/api_secret 保持一致；生产务必替换。
+
+port: 7880
+
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  node_ip: ""            # 例：192.168.1.100
+
+keys:
+  devkey: dev-only-livekit-secret-0123456789
+
+redis:
+  address: redis:6379
+
+room:
+  auto_create: true
+  empty_timeout: 300
+
+turn:
+  enabled: false
+
+logging:
+  level: info

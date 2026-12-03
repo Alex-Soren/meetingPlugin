@@ -1,0 +1,848 @@
+openapi: 3.1.0
+info:
+  title: meetingPlugin MCS
+  description: 纯会议系统控制面：房间/成员/主持人/字幕/纪要/SFU 池调度
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      tags:
+      - system
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Health Get
+  /ready:
+    get:
+      tags:
+      - system
+      summary: Ready
+      operationId: ready_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Ready Ready Get
+  /mcs-api/auth/token:
+    post:
+      tags:
+      - auth
+      summary: Issue Token
+      operationId: issue_token_mcs_api_auth_token_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/fastRoom:
+    post:
+      tags:
+      - room
+      summary: Create Room
+      operationId: create_room_mcs_api_room_fastRoom_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoomParams'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_RoomInfo_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/joinRoom:
+    post:
+      tags:
+      - room
+      summary: Join Room
+      operationId: join_room_mcs_api_room_joinRoom_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRoomParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_JoinInfo_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/closeRoom:
+    post:
+      tags:
+      - room
+      summary: Close Room
+      operationId: close_room_mcs_api_room_closeRoom_post
+      parameters:
+      - name: room_num
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Room Num
+      - name: user_id
+        in: query
+        required: true
+        schema:
+          type: string
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/roomInfo:
+    get:
+      tags:
+      - room
+      summary: Room Info
+      operationId: room_info_mcs_api_room_roomInfo_get
+      parameters:
+      - name: room_num
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Room Num
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_RoomInfo_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/sfu/register:
+    post:
+      tags:
+      - sfu
+      summary: Register Node
+      operationId: register_node_mcs_api_sfu_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterNodeParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_HeartbeatAck_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/sfu/heartbeat:
+    post:
+      tags:
+      - sfu
+      summary: Heartbeat
+      operationId: heartbeat_mcs_api_sfu_heartbeat_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SFUStatus'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_HeartbeatAck_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/sfu/nodes:
+    get:
+      tags:
+      - sfu
+      summary: List Nodes
+      operationId: list_nodes_mcs_api_sfu_nodes_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_list_SFUStatus__'
+  /mcs-api/room/setSubtitle:
+    post:
+      tags:
+      - subtitle
+      summary: Set Subtitle
+      operationId: set_subtitle_mcs_api_room_setSubtitle_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubtitleParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/summary:
+    post:
+      tags:
+      - summary
+      summary: Generate Summary
+      operationId: generate_summary_mcs_api_room_summary_post
+      parameters:
+      - name: room_num
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Room Num
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SummaryRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_SummaryResult_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - summary
+      summary: Get Summary
+      operationId: get_summary_mcs_api_room_summary_get
+      parameters:
+      - name: room_num
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Room Num
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_SummaryResult_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    CreateRoomParams:
+      properties:
+        name:
+          type: string
+          title: Name
+          default: ''
+        password:
+          type: string
+          title: Password
+          default: ''
+        max_participants:
+          type: integer
+          title: Max Participants
+          default: 0
+        creator_id:
+          type: string
+          title: Creator Id
+          default: ''
+        scheduled_start:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Scheduled Start
+        scheduled_end:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Scheduled End
+        allow_join_before_host:
+          type: boolean
+          title: Allow Join Before Host
+          default: true
+        attributes:
+          $ref: '#/components/schemas/RoomAttributes'
+      type: object
+      title: CreateRoomParams
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HeartbeatAck:
+      properties:
+        ok:
+          type: boolean
+          title: Ok
+          default: true
+        server_time:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Server Time
+      type: object
+      title: HeartbeatAck
+    JoinInfo:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        room_name:
+          type: string
+          title: Room Name
+          default: ''
+        identity:
+          type: string
+          title: Identity
+        user_id:
+          type: string
+          title: User Id
+        sfu_ws_url:
+          type: string
+          title: Sfu Ws Url
+        token:
+          type: string
+          title: Token
+        attributes:
+          $ref: '#/components/schemas/RoomAttributes'
+      type: object
+      required:
+      - room_num
+      - identity
+      - user_id
+      - sfu_ws_url
+      - token
+      - attributes
+      title: JoinInfo
+      description: 入会结果：SFU 地址 + 该用户专属 token。
+    JoinRoomParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+        password:
+          type: string
+          title: Password
+          default: ''
+      type: object
+      required:
+      - room_num
+      - user_id
+      title: JoinRoomParams
+    MeetingResponse_HeartbeatAck_:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - $ref: '#/components/schemas/HeartbeatAck'
+          - type: 'null'
+      type: object
+      title: MeetingResponse[HeartbeatAck]
+    MeetingResponse_JoinInfo_:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - $ref: '#/components/schemas/JoinInfo'
+          - type: 'null'
+      type: object
+      title: MeetingResponse[JoinInfo]
+    MeetingResponse_RoomInfo_:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - $ref: '#/components/schemas/RoomInfo'
+          - type: 'null'
+      type: object
+      title: MeetingResponse[RoomInfo]
+    MeetingResponse_SummaryResult_:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - $ref: '#/components/schemas/SummaryResult'
+          - type: 'null'
+      type: object
+      title: MeetingResponse[SummaryResult]
+    MeetingResponse_dict_str__bool__:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - additionalProperties:
+              type: boolean
+            type: object
+          - type: 'null'
+          title: Data
+      type: object
+      title: MeetingResponse[dict[str, bool]]
+    MeetingResponse_list_SFUStatus__:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/SFUStatus'
+            type: array
+          - type: 'null'
+          title: Data
+      type: object
+      title: MeetingResponse[list[SFUStatus]]
+    NodeCapacity:
+      properties:
+        rooms:
+          type: integer
+          title: Rooms
+          default: 200
+        participants:
+          type: integer
+          title: Participants
+          default: 1000
+        publishers:
+          type: integer
+          title: Publishers
+          default: 500
+        tx_mbps:
+          type: integer
+          title: Tx Mbps
+          default: 2000
+        rx_mbps:
+          type: integer
+          title: Rx Mbps
+          default: 2000
+      type: object
+      title: NodeCapacity
+    RegisterNodeParams:
+      properties:
+        name:
+          type: string
+          title: Name
+        api_url:
+          type: string
+          title: Api Url
+        ws_url:
+          type: string
+          title: Ws Url
+        metrics_url:
+          type: string
+          title: Metrics Url
+        capacity:
+          $ref: '#/components/schemas/NodeCapacity'
+      type: object
+      required:
+      - name
+      - api_url
+      - ws_url
+      - metrics_url
+      title: RegisterNodeParams
+    RoomAttributes:
+      properties:
+        allow_mem_rename:
+          type: boolean
+          title: Allow Mem Rename
+          default: true
+        allow_mem_open_cam:
+          type: boolean
+          title: Allow Mem Open Cam
+          default: true
+        allow_mem_open_mic:
+          type: boolean
+          title: Allow Mem Open Mic
+          default: true
+        allow_mem_share_screen:
+          type: boolean
+          title: Allow Mem Share Screen
+          default: true
+        subtitle:
+          type: boolean
+          title: Subtitle
+          default: false
+        auto_mic_max:
+          type: integer
+          title: Auto Mic Max
+          default: 0
+        auto_camera_max:
+          type: integer
+          title: Auto Camera Max
+          default: 0
+      type: object
+      title: RoomAttributes
+      description: 房间级属性，随房间 metadata 同步给参会者。
+    RoomInfo:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        name:
+          type: string
+          title: Name
+          default: ''
+        status:
+          type: integer
+          title: Status
+          default: 0
+        creator_id:
+          type: string
+          title: Creator Id
+          default: ''
+        sfu_id:
+          type: string
+          title: Sfu Id
+          default: ''
+        max_participants:
+          type: integer
+          title: Max Participants
+          default: 0
+        attributes:
+          $ref: '#/components/schemas/RoomAttributes'
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      required:
+      - room_num
+      title: RoomInfo
+    SFUStatus:
+      properties:
+        name:
+          type: string
+          title: Name
+        id:
+          type: string
+          title: Id
+          default: ''
+        api_url:
+          type: string
+          title: Api Url
+          default: ''
+        ws_url:
+          type: string
+          title: Ws Url
+          default: ''
+        metrics_url:
+          type: string
+          title: Metrics Url
+          default: ''
+        rooms:
+          type: integer
+          title: Rooms
+          default: 0
+        participants:
+          type: integer
+          title: Participants
+          default: 0
+        publishers:
+          type: integer
+          title: Publishers
+          default: 0
+        load:
+          type: number
+          title: Load
+          default: 0.0
+        cpu_load:
+          type: number
+          title: Cpu Load
+          default: 0.0
+        net_load:
+          type: number
+          title: Net Load
+          default: 0.0
+        mem_load:
+          type: number
+          title: Mem Load
+          default: 0.0
+        limit_type:
+          type: string
+          title: Limit Type
+          default: ''
+        limit_load:
+          type: number
+          title: Limit Load
+          default: 0.0
+        online:
+          type: boolean
+          title: Online
+          default: false
+        update_time:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Update Time
+      type: object
+      required:
+      - name
+      title: SFUStatus
+      description: 节点状态：静态信息 + 从官方 Prometheus 指标换算的负载。
+    SubtitleParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - room_num
+      - user_id
+      - enabled
+      title: SubtitleParams
+    SummaryRequest:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+          default: ''
+      type: object
+      title: SummaryRequest
+    SummaryResult:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        content:
+          additionalProperties: true
+          type: object
+          title: Content
+        model:
+          type: string
+          title: Model
+          default: ''
+        generated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Generated At
+      type: object
+      required:
+      - room_num
+      title: SummaryResult
+    TokenRequest:
+      properties:
+        username:
+          type: string
+          title: Username
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+      - username
+      - password
+      title: TokenRequest
+    TokenResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        expires_in:
+          type: integer
+          title: Expires In
+      type: object
+      required:
+      - access_token
+      - expires_in
+      title: TokenResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
