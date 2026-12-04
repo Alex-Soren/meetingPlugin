@@ -28,10 +28,10 @@ from meeting.schemas.room import (
 from meeting.services import room as room_service
 from meeting.services import stt_control
 
-router = APIRouter(prefix="/mcs-api/room", tags=["room"])
+router = APIRouter(prefix="/mcs-api/room", tags=["房间"])
 
 
-@router.post("/fastRoom", response_model=MeetingResponse[JoinInfo], status_code=201)
+@router.post("/fastRoom", response_model=MeetingResponse[JoinInfo], status_code=201, summary="创建快速会议")
 async def create_room(
     params: CreateRoomParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[JoinInfo]:
@@ -39,13 +39,13 @@ async def create_room(
     return MeetingResponse(data=info)
 
 
-@router.post("/joinRoom", response_model=MeetingResponse[JoinInfo])
+@router.post("/joinRoom", response_model=MeetingResponse[JoinInfo], summary="加入会议")
 async def join_room(params: JoinRoomParams, session: AsyncSession = Depends(get_session)) -> MeetingResponse[JoinInfo]:
     info = await room_service.join_room(session, params)
     return MeetingResponse(data=info)
 
 
-@router.post("/closeRoom", response_model=MeetingResponse[dict[str, bool]])
+@router.post("/closeRoom", response_model=MeetingResponse[dict[str, bool]], summary="结束会议")
 async def close_room(
     params: CloseRoomParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[dict[str, bool]]:
@@ -56,13 +56,13 @@ async def close_room(
     return MeetingResponse(data={"closed": closed})
 
 
-@router.get("/roomInfo", response_model=MeetingResponse[RoomInfo])
+@router.get("/roomInfo", response_model=MeetingResponse[RoomInfo], summary="查询房间信息")
 async def room_info(room_num: str, session: AsyncSession = Depends(get_session)) -> MeetingResponse[RoomInfo]:
     info = await room_service.get_room(session, room_num)
     return MeetingResponse(data=info)
 
 
-@router.get("/members", response_model=MeetingResponse[list[RoomMember]])
+@router.get("/members", response_model=MeetingResponse[list[RoomMember]], summary="查询在线成员")
 async def room_members(
     room_num: str, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[list[RoomMember]]:
@@ -70,7 +70,7 @@ async def room_members(
     return MeetingResponse(data=members)
 
 
-@router.post("/transferHost", response_model=MeetingResponse[dict[str, bool]])
+@router.post("/transferHost", response_model=MeetingResponse[dict[str, bool]], summary="移交主持人")
 async def transfer_host(
     params: HostTransferParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[dict[str, bool]]:
@@ -78,7 +78,7 @@ async def transfer_host(
     return MeetingResponse(data={"transferred": transferred})
 
 
-@router.post("/muteAll", response_model=MeetingResponse[dict[str, bool]])
+@router.post("/muteAll", response_model=MeetingResponse[dict[str, bool]], summary="全体静音")
 async def mute_all(
     params: MuteAllParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[dict[str, bool]]:
@@ -86,7 +86,7 @@ async def mute_all(
     return MeetingResponse(data={"muted": muted})
 
 
-@router.post("/removeParticipant", response_model=MeetingResponse[dict[str, bool]])
+@router.post("/removeParticipant", response_model=MeetingResponse[dict[str, bool]], summary="移除成员")
 async def remove_participant(
     params: RemoveParticipantParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[dict[str, bool]]:
@@ -94,7 +94,7 @@ async def remove_participant(
     return MeetingResponse(data={"removed": removed})
 
 
-@router.post("/scheduleRoom", response_model=MeetingResponse[RoomInfo], status_code=201)
+@router.post("/scheduleRoom", response_model=MeetingResponse[RoomInfo], status_code=201, summary="预约会议")
 async def schedule_room(
     params: ScheduleRoomParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[RoomInfo]:
@@ -102,7 +102,7 @@ async def schedule_room(
     return MeetingResponse(data=info)
 
 
-@router.get("/rooms", response_model=MeetingResponse[list[RoomInfo]])
+@router.get("/rooms", response_model=MeetingResponse[list[RoomInfo]], summary="查询会议列表")
 async def list_rooms(
     user_id: str = "", include_ended: bool = False, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[list[RoomInfo]]:
@@ -110,7 +110,7 @@ async def list_rooms(
     return MeetingResponse(data=rooms)
 
 
-@router.post("/cancelScheduledRoom", response_model=MeetingResponse[dict[str, bool]])
+@router.post("/cancelScheduledRoom", response_model=MeetingResponse[dict[str, bool]], summary="取消预约")
 async def cancel_scheduled_room(
     params: CancelScheduleParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[dict[str, bool]]:
@@ -118,7 +118,7 @@ async def cancel_scheduled_room(
     return MeetingResponse(data={"cancelled": cancelled})
 
 
-@router.post("/updateScheduledRoom", response_model=MeetingResponse[RoomInfo])
+@router.post("/updateScheduledRoom", response_model=MeetingResponse[RoomInfo], summary="修改预约")
 async def update_scheduled_room(
     params: UpdateScheduleParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[RoomInfo]:
@@ -126,7 +126,7 @@ async def update_scheduled_room(
     return MeetingResponse(data=info)
 
 
-@router.post("/muteParticipant", response_model=MeetingResponse[dict[str, bool]])
+@router.post("/muteParticipant", response_model=MeetingResponse[dict[str, bool]], summary="静音成员")
 async def mute_participant(
     params: MuteParticipantParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[dict[str, bool]]:
@@ -134,7 +134,7 @@ async def mute_participant(
     return MeetingResponse(data={"muted": muted})
 
 
-@router.post("/renameParticipant", response_model=MeetingResponse[dict[str, bool]])
+@router.post("/renameParticipant", response_model=MeetingResponse[dict[str, bool]], summary="修改成员名称")
 async def rename_participant(
     params: RenameParticipantParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[dict[str, bool]]:
@@ -142,7 +142,7 @@ async def rename_participant(
     return MeetingResponse(data={"renamed": renamed})
 
 
-@router.post("/updateRoomAttributes", response_model=MeetingResponse[RoomAttributes])
+@router.post("/updateRoomAttributes", response_model=MeetingResponse[RoomAttributes], summary="更新会控权限")
 async def update_room_attributes(
     params: UpdateRoomAttributesParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[RoomAttributes]:

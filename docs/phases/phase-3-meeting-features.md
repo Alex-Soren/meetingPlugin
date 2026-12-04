@@ -1,4 +1,4 @@
-# Phase 3 验收：会议功能
+# 阶段 3 验收：会议功能
 
 ## 目标
 
@@ -30,36 +30,36 @@
 
 ## 交付记录
 
-**2026-12-03 · Phase 3 第一批（核心交互）**
+**2026-12-03 · 阶段 3 第一批（核心交互）**
 
 | 编号 | 结果 | 说明 |
 |---|---|---|
 | P3-01 | 待人工 | 成员列表已实现（本地/远端、主持人、麦克风/摄像头、举手状态） |
 | P3-02 | 待人工 | 主持人主动移交：MCS `transferHost`（DB+attributes）+ 前端成员面板操作 |
-| P3-03 | PARTIAL | 已实现移除成员；单人静音/改名未做 |
-| P3-04 | PARTIAL | 群聊文本已实现（DataStream topic=chat）；私聊/文件未做 |
+| P3-03 | 部分通过 | 已实现移除成员；单人静音/改名未做 |
+| P3-04 | 部分通过 | 群聊文本已实现（DataStream topic=chat）；私聊/文件未做 |
 | P3-05 | 待人工 | 举手 attributes + 列表/画面标识 |
 | P3-06 | 待人工 | 全体静音：MCS `muteAll` + 前端按钮 |
 | P3-07 | 待人工 | 设备检测页已实现（摄像头预览 / 麦克风电平 / 扬声器测试，设备选择写入本地并在入会时应用） |
 | P3-08 | 待人工 | 虚拟背景已实现（官方 track-processors，本地 wasm + 模型；会中设置抽屉切换） |
-| P3-09 | PASS | 后端 ruff/mypy 零错误、pytest 21/21；前端 tsc+vite build 通过 |
+| P3-09 | 通过 | 后端 ruff/mypy 零错误、pytest 21/21；前端 tsc+vite build 通过 |
 
 **新增后端接口**：`/mcs-api/room/transferHost`、`/muteAll`、`/removeParticipant`（均要求主持人）。
 **新增前端能力**：3 路画质选择（1080p/720p/360p）、成员面板、举手、群聊、屏幕共享展示、主持人操作。
 **结论**：第一批核心交互已交付，待双浏览器人工验收；设备检测/虚拟背景/私聊与文件留待下一批。
 
-**2026-12-03 · Phase 3 第二批（旧 UI 移植 + 入会前体验）**
+**2026-12-03 · 阶段 3 第二批（旧 UI 移植 + 入会前体验）**
 - 移植旧 demo 的液态玻璃设计系统与首页/会中页布局（glass/index/JoinMeetingPage/EmceePage/VideoTile/SettingsModal 等 CSS + 壁纸）。
 - 设备检测：摄像头预览、麦克风电平、扬声器测试；设备选择持久化并在入会时应用。
 - 虚拟背景：官方 `@livekit/track-processors` + MediaPipe 0.10.14；wasm 构建前同步、模型入库；会中设置抽屉切换。
 - 会中设置：设备切换（`switchActiveDevice`）与虚拟背景面板。
 - 验证：`tsc + vite build` 通过；首页与设备检测弹层已用浏览器截图确认；摄像头取流与虚拟背景真机效果待人工验收。
-- 仍未搬：旧首页的预约/月历（后端尚无预约接口）、私聊/文件、字幕条与纪要面板（Phase 5）。
+- 仍未搬：旧首页的预约/月历（后端尚无预约接口）、私聊/文件、字幕条与纪要面板（阶段 5）。
 
-**2026-12-03 · Phase 3 第三批（私聊/单人管控/预约会议）**
+**2026-12-03 · 阶段 3 第三批（私聊/单人管控/预约会议）**
 - 私聊：聊天抽屉支持「群聊 / 私聊」切换，按 `destinationIdentities` 定向发送，未读计数按会话隔离。
 - 单人管控：主持人可对单个成员静音（`muteParticipant`）与改名（`renameParticipant`，同步 LiveKit participant name 与 attributes），成员面板提供入口与改名弹窗。
 - 预约会议：MCS `scheduleRoom / rooms / cancelScheduledRoom / updateScheduledRoom`；首页预约弹窗（名称/时间/人数）与最近会议列表；预约房在首次入会时才创建 SFU 房间，`scheduled_start/end`、`actual_start/end` 全量返回。
 - 会议设置：首页创建/预约时写入 `RoomAttributes`（成员改名/开摄像头/开麦/共享屏幕权限、字幕开关）。
 - 验证：后端 30 项测试全绿；web `tsc + vite build` 通过；预约创建→提前入会→关闭→取消全流程 curl 实测通过。
-- 更新判据：P3-03 → PASS（静音/改名/移除），P3-04 → PARTIAL（群聊+私聊完成，文件传输未做），新增预约会议通过。
+- 更新判据：P3-03 → 通过（静音/改名/移除），P3-04 → 部分通过（群聊+私聊完成，文件传输未做），新增预约会议通过。

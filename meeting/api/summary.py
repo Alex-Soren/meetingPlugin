@@ -13,7 +13,7 @@ from meeting.schemas.base import MeetingResponse
 from meeting.schemas.summary import SummaryRequest, SummaryResult
 from meeting.services import stt_control
 
-router = APIRouter(prefix="/mcs-api/room", tags=["summary"])
+router = APIRouter(prefix="/mcs-api/room", tags=["纪要"])
 
 
 def _to_result(room_num: str, raw: dict[str, Any]) -> SummaryResult:
@@ -27,7 +27,7 @@ def _to_result(room_num: str, raw: dict[str, Any]) -> SummaryResult:
     )
 
 
-@router.post("/summary", response_model=MeetingResponse[SummaryResult])
+@router.post("/summary", response_model=MeetingResponse[SummaryResult], summary="生成纪要")
 async def generate_summary(
     room_num: str,
     req: SummaryRequest,
@@ -37,7 +37,7 @@ async def generate_summary(
     return MeetingResponse(data=_to_result(room_num, raw))
 
 
-@router.get("/summary", response_model=MeetingResponse[SummaryResult])
+@router.get("/summary", response_model=MeetingResponse[SummaryResult], summary="查询纪要")
 async def get_summary(
     room_num: str,
     user_id: str = "",

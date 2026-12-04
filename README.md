@@ -14,7 +14,7 @@
 | 前端 | React 18 · 官方 livekit-client · @livekit/track-processors · Tauri 壳 |
 | 部署 | Docker Compose（单机） / K8s（可选）· 官方 livekit / redis / postgres / ollama 镜像 |
 
-## Quick Start
+## 快速开始
 
 ```bash
 # 1) 本地依赖组件（PostgreSQL / Redis / LiveKit / Ollama）

@@ -48,7 +48,7 @@
 
 ## 交付记录
 
-**2026-12-03 · Phase 2**：W1–W5 PASS（`npm install` / `npm run build` / `tsc --noEmit` / 健康检查 UI；`livekit-client` 钉选 2.9.9）。W6–W8 MANUAL：双浏览器音视频、屏幕共享、离开/结束待人工走查。
+**2026-12-03 · 阶段 2**：W1–W5 通过（`npm install` / `npm run build` / `tsc --noEmit` / 健康检查 UI；`livekit-client` 钉选 2.9.9）。W6–W8 待人工：双浏览器音视频、屏幕共享、离开/结束待人工走查。
 
 **2026-12-04 · 会中 UI 全量还原**
 

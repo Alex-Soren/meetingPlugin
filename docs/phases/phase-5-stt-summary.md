@@ -1,4 +1,4 @@
-# Phase 5 验收：字幕与纪要
+# 阶段 5 验收：字幕与纪要
 
 ## 目标
 
@@ -31,20 +31,20 @@
 
 ## 交付记录
 
-**2026-12-03 · Phase 5（依赖就绪，真实音频 E2E 已跑通）**
+**2026-12-03 · 阶段 5（依赖就绪，真实音频 E2E 已跑通）**
 
 | 编号 | 结果 | 说明 |
 |---|---|---|
-| P5-01 | PASS | `poetry install --extras stt` + CPU torch 后 worker 启动于 :18090；native LiveKit 下隐藏入会成功。 |
-| P5-02 | PARTIAL | 用 16k 单声道样例 WAV 发布音轨验证 interim/final 与 Redis 落库；浏览器麦克风实时链路待人工。 |
-| P5-03 | PARTIAL | Redis 记录带 participant identity；双人说话人切换待人工。 |
-| P5-04 | PASS | 主持人开关写房间 metadata；`RoomMetadataChanged` 同步；新成员从 JoinInfo.attributes.subtitle 初始化；接口启停均返回 200。 |
-| P5-05 | PASS | 非主持人 setSubtitle 返回 403，单测覆盖。 |
-| P5-06 | PASS | 样例音频在 `rtc-transcript-159469` 生成 final：`欢迎大家来体验打摩院推出的语音识别模型。`；TTL 7 天。 |
-| P5-07 | PASS | worker 用 Ollama `qwen2.5:3b` 生成 title/summary/topics/decisions/action_items；MCS 代理 GET/POST 均返回映射后的 `SummaryResult`。 |
-| P5-08 | PASS | final 文本完整；`finish()` 冲刷末 token 已生效。 |
-| P5-09 | PARTIAL | CPU FunASR 可运行；RTF/内存峰值未量化。 |
-| P5-10 | PASS | ruff/mypy 零错误、pytest 30/30；web tsc+vite build 通过。 |
+| P5-01 | 通过 | `poetry install --extras stt` + CPU torch 后 worker 启动于 :18090；native LiveKit 下隐藏入会成功。 |
+| P5-02 | 部分通过 | 用 16k 单声道样例 WAV 发布音轨验证 interim/final 与 Redis 落库；浏览器麦克风实时链路待人工。 |
+| P5-03 | 部分通过 | Redis 记录带 participant identity；双人说话人切换待人工。 |
+| P5-04 | 通过 | 主持人开关写房间 metadata；`RoomMetadataChanged` 同步；新成员从 JoinInfo.attributes.subtitle 初始化；接口启停均返回 200。 |
+| P5-05 | 通过 | 非主持人 setSubtitle 返回 403，单测覆盖。 |
+| P5-06 | 通过 | 样例音频在 `rtc-transcript-159469` 生成 final：`欢迎大家来体验打摩院推出的语音识别模型。`；TTL 7 天。 |
+| P5-07 | 通过 | worker 用 Ollama `qwen2.5:3b` 生成 title/summary/topics/decisions/action_items；MCS 代理 GET/POST 均返回映射后的 `SummaryResult`。 |
+| P5-08 | 通过 | final 文本完整；`finish()` 冲刷末 token 已生效。 |
+| P5-09 | 部分通过 | CPU FunASR 可运行；RTF/内存峰值未量化。 |
+| P5-10 | 通过 | ruff/mypy 零错误、pytest 30/30；web tsc+vite build 通过。 |
 
 **修复**：
 - 字幕关闭优先落库，房间已被回收时 metadata 更新失败只告警；worker 停止失败也只告警，接口不再 500。

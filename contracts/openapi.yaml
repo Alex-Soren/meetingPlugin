@@ -7,8 +7,8 @@ paths:
   /health:
     get:
       tags:
-      - system
-      summary: Health
+      - 系统
+      summary: 健康检查
       operationId: health_health_get
       responses:
         '200':
@@ -23,8 +23,8 @@ paths:
   /ready:
     get:
       tags:
-      - system
-      summary: Ready
+      - 系统
+      summary: 就绪检查
       operationId: ready_ready_get
       responses:
         '200':
@@ -39,8 +39,8 @@ paths:
   /mcs-api/auth/token:
     post:
       tags:
-      - auth
-      summary: Issue Token
+      - 认证
+      summary: 签发用户令牌
       operationId: issue_token_mcs_api_auth_token_post
       requestBody:
         content:
@@ -64,8 +64,8 @@ paths:
   /mcs-api/room/fastRoom:
     post:
       tags:
-      - room
-      summary: Create Room
+      - 房间
+      summary: 创建快速会议
       operationId: create_room_mcs_api_room_fastRoom_post
       requestBody:
         content:
@@ -89,8 +89,8 @@ paths:
   /mcs-api/room/joinRoom:
     post:
       tags:
-      - room
-      summary: Join Room
+      - 房间
+      summary: 加入会议
       operationId: join_room_mcs_api_room_joinRoom_post
       requestBody:
         content:
@@ -114,8 +114,8 @@ paths:
   /mcs-api/room/closeRoom:
     post:
       tags:
-      - room
-      summary: Close Room
+      - 房间
+      summary: 结束会议
       operationId: close_room_mcs_api_room_closeRoom_post
       requestBody:
         content:
@@ -139,8 +139,8 @@ paths:
   /mcs-api/room/roomInfo:
     get:
       tags:
-      - room
-      summary: Room Info
+      - 房间
+      summary: 查询房间信息
       operationId: room_info_mcs_api_room_roomInfo_get
       parameters:
       - name: room_num
@@ -165,8 +165,8 @@ paths:
   /mcs-api/room/members:
     get:
       tags:
-      - room
-      summary: Room Members
+      - 房间
+      summary: 查询在线成员
       operationId: room_members_mcs_api_room_members_get
       parameters:
       - name: room_num
@@ -191,8 +191,8 @@ paths:
   /mcs-api/room/transferHost:
     post:
       tags:
-      - room
-      summary: Transfer Host
+      - 房间
+      summary: 移交主持人
       operationId: transfer_host_mcs_api_room_transferHost_post
       requestBody:
         content:
@@ -216,8 +216,8 @@ paths:
   /mcs-api/room/muteAll:
     post:
       tags:
-      - room
-      summary: Mute All
+      - 房间
+      summary: 全体静音
       operationId: mute_all_mcs_api_room_muteAll_post
       requestBody:
         content:
@@ -241,8 +241,8 @@ paths:
   /mcs-api/room/removeParticipant:
     post:
       tags:
-      - room
-      summary: Remove Participant
+      - 房间
+      summary: 移除成员
       operationId: remove_participant_mcs_api_room_removeParticipant_post
       requestBody:
         content:
@@ -266,8 +266,8 @@ paths:
   /mcs-api/room/scheduleRoom:
     post:
       tags:
-      - room
-      summary: Schedule Room
+      - 房间
+      summary: 预约会议
       operationId: schedule_room_mcs_api_room_scheduleRoom_post
       requestBody:
         content:
@@ -291,8 +291,8 @@ paths:
   /mcs-api/room/rooms:
     get:
       tags:
-      - room
-      summary: List Rooms
+      - 房间
+      summary: 查询会议列表
       operationId: list_rooms_mcs_api_room_rooms_get
       parameters:
       - name: user_id
@@ -325,8 +325,8 @@ paths:
   /mcs-api/room/cancelScheduledRoom:
     post:
       tags:
-      - room
-      summary: Cancel Scheduled Room
+      - 房间
+      summary: 取消预约
       operationId: cancel_scheduled_room_mcs_api_room_cancelScheduledRoom_post
       requestBody:
         content:
@@ -350,8 +350,8 @@ paths:
   /mcs-api/room/updateScheduledRoom:
     post:
       tags:
-      - room
-      summary: Update Scheduled Room
+      - 房间
+      summary: 修改预约
       operationId: update_scheduled_room_mcs_api_room_updateScheduledRoom_post
       requestBody:
         content:
@@ -375,8 +375,8 @@ paths:
   /mcs-api/room/muteParticipant:
     post:
       tags:
-      - room
-      summary: Mute Participant
+      - 房间
+      summary: 静音成员
       operationId: mute_participant_mcs_api_room_muteParticipant_post
       requestBody:
         content:
@@ -400,8 +400,8 @@ paths:
   /mcs-api/room/renameParticipant:
     post:
       tags:
-      - room
-      summary: Rename Participant
+      - 房间
+      summary: 修改成员名称
       operationId: rename_participant_mcs_api_room_renameParticipant_post
       requestBody:
         content:
@@ -425,8 +425,8 @@ paths:
   /mcs-api/room/updateRoomAttributes:
     post:
       tags:
-      - room
-      summary: Update Room Attributes
+      - 房间
+      summary: 更新会控权限
       operationId: update_room_attributes_mcs_api_room_updateRoomAttributes_post
       requestBody:
         content:
@@ -450,8 +450,8 @@ paths:
   /mcs-api/sfu/register:
     post:
       tags:
-      - sfu
-      summary: Register Node
+      - SFU
+      summary: 注册 SFU 节点
       operationId: register_node_mcs_api_sfu_register_post
       requestBody:
         content:
@@ -475,8 +475,8 @@ paths:
   /mcs-api/sfu/heartbeat:
     post:
       tags:
-      - sfu
-      summary: Heartbeat
+      - SFU
+      summary: SFU 心跳
       operationId: heartbeat_mcs_api_sfu_heartbeat_post
       requestBody:
         content:
@@ -500,8 +500,8 @@ paths:
   /mcs-api/sfu/nodes:
     get:
       tags:
-      - sfu
-      summary: List Nodes
+      - SFU
+      summary: 查询 SFU 节点
       operationId: list_nodes_mcs_api_sfu_nodes_get
       responses:
         '200':
@@ -513,8 +513,8 @@ paths:
   /mcs-api/sfu/drain:
     post:
       tags:
-      - sfu
-      summary: Drain Node
+      - SFU
+      summary: 设置节点排空
       description: 标记节点 drain：不再接新房间；既有房间不受影响。
       operationId: drain_node_mcs_api_sfu_drain_post
       requestBody:
@@ -539,8 +539,8 @@ paths:
   /mcs-api/sfu/webhook:
     post:
       tags:
-      - sfu
-      summary: Webhook
+      - SFU
+      summary: 接收 LiveKit 事件
       description: 接收官方 LiveKit webhook：验签后处理 room_finished / participant_left。
       operationId: webhook_mcs_api_sfu_webhook_post
       responses:
@@ -553,8 +553,8 @@ paths:
   /mcs-api/room/setSubtitle:
     post:
       tags:
-      - subtitle
-      summary: Set Subtitle
+      - 字幕
+      summary: 设置字幕开关
       operationId: set_subtitle_mcs_api_room_setSubtitle_post
       requestBody:
         content:
@@ -578,8 +578,8 @@ paths:
   /mcs-api/room/summary:
     post:
       tags:
-      - summary
-      summary: Generate Summary
+      - 纪要
+      summary: 生成纪要
       operationId: generate_summary_mcs_api_room_summary_post
       parameters:
       - name: room_num
@@ -609,8 +609,8 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
     get:
       tags:
-      - summary
-      summary: Get Summary
+      - 纪要
+      summary: 查询纪要
       operationId: get_summary_mcs_api_room_summary_get
       parameters:
       - name: room_num

@@ -25,32 +25,32 @@ from meeting.services.registry import get_registry
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/mcs-api/sfu", tags=["sfu"])
+router = APIRouter(prefix="/mcs-api/sfu", tags=["SFU"])
 
 
-@router.post("/register", response_model=MeetingResponse[HeartbeatAck])
+@router.post("/register", response_model=MeetingResponse[HeartbeatAck], summary="注册 SFU 节点")
 async def register_node(params: RegisterNodeParams) -> MeetingResponse[HeartbeatAck]:
     return MeetingResponse(data=HeartbeatAck(server_time=datetime.now(UTC)))
 
 
-@router.post("/heartbeat", response_model=MeetingResponse[HeartbeatAck])
+@router.post("/heartbeat", response_model=MeetingResponse[HeartbeatAck], summary="SFU 心跳")
 async def heartbeat(status: SFUStatus) -> MeetingResponse[HeartbeatAck]:
     return MeetingResponse(data=HeartbeatAck(server_time=datetime.now(UTC)))
 
 
-@router.get("/nodes", response_model=MeetingResponse[list[SFUStatus]])
+@router.get("/nodes", response_model=MeetingResponse[list[SFUStatus]], summary="查询 SFU 节点")
 async def list_nodes() -> MeetingResponse[list[SFUStatus]]:
     return MeetingResponse(data=get_registry().snapshot())
 
 
-@router.post("/drain", response_model=MeetingResponse[dict[str, bool]])
+@router.post("/drain", response_model=MeetingResponse[dict[str, bool]], summary="设置节点排空")
 async def drain_node(params: DrainParams) -> MeetingResponse[dict[str, bool]]:
     """标记节点 drain：不再接新房间；既有房间不受影响。"""
     ok = get_registry().set_draining(params.name, params.draining)
     return MeetingResponse(data={"draining": ok})
 
 
-@router.post("/webhook", response_model=MeetingResponse[WebhookResult])
+@router.post("/webhook", response_model=MeetingResponse[WebhookResult], summary="接收 LiveKit 事件")
 async def webhook(request: Request, session: AsyncSession = Depends(get_session)) -> MeetingResponse[WebhookResult]:
     """接收官方 LiveKit webhook：验签后处理 room_finished / participant_left。"""
     body = (await request.body()).decode("utf-8")

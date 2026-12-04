@@ -1,6 +1,6 @@
 # docs/prompt
 
-开发执行 Prompt 目录。由 `product-requirement-to-prompt` 技能生成或增量更新。
+开发执行 提示词 目录。由 `product-requirement-to-prompt` 技能生成或增量更新。
 
 ## 约定
 
@@ -11,4 +11,4 @@
 
 ## 当前
 
-Phase 1 尚无具体需求；Phase 2 起按模块补充。
+阶段 1 尚无具体需求；阶段 2 起按模块补充。

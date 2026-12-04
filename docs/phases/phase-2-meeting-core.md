@@ -1,4 +1,4 @@
-# Phase 2 验收：会议核心
+# 阶段 2 验收：会议核心
 
 ## 目标
 
@@ -41,14 +41,14 @@
 
 | 编号 | 结果 | 证据 |
 |---|---|---|
-| P2-01 | PASS | fastRoom 建房（060212 / 686448）；meeting 行 `sfu_id=sfu1`、`status=1`；LiveKit `room_started` webhook 到达 |
-| P2-02 | MANUAL | 双浏览器音视频待人工（本机摄像头/麦克风） |
-| P2-03 | PASS | 密码守卫单测通过；非主持人 `closeRoom` 返回 403 |
-| P2-04 | MANUAL | 屏幕共享待浏览器人工验证 |
-| P2-05 | PASS | 主持人 `closeRoom` → `closed=true`；DB `status=2`；LiveKit 房间删除 |
-| P2-06 | PASS | 伪造签名 401（pytest）；真实 webhook（room_started）200 OK（LiveKit 日志 + MCS 访问日志） |
-| P2-07 | PARTIAL | 主持人离开转交已实现（`UpdateParticipant.attributes isHost` + DB `creator_id`），浏览器时序待人工 |
-| P2-08 | PARTIAL | DB 持久化支持 MCS 重启后 `joinRoom` 重新入会；未单独演练重启 |
-| P2-09 | PASS | ruff/mypy 零错误；pytest 18/18；web `tsc + vite build` 通过 |
+| P2-01 | 通过 | fastRoom 建房（060212 / 686448）；meeting 行 `sfu_id=sfu1`、`status=1`；LiveKit `room_started` webhook 到达 |
+| P2-02 | 待人工 | 双浏览器音视频待人工（本机摄像头/麦克风） |
+| P2-03 | 通过 | 密码守卫单测通过；非主持人 `closeRoom` 返回 403 |
+| P2-04 | 待人工 | 屏幕共享待浏览器人工验证 |
+| P2-05 | 通过 | 主持人 `closeRoom` → `closed=true`；DB `status=2`；LiveKit 房间删除 |
+| P2-06 | 通过 | 伪造签名 401（pytest）；真实 webhook（room_started）200 OK（LiveKit 日志 + MCS 访问日志） |
+| P2-07 | 部分通过 | 主持人离开转交已实现（`UpdateParticipant.attributes isHost` + DB `creator_id`），浏览器时序待人工 |
+| P2-08 | 部分通过 | DB 持久化支持 MCS 重启后 `joinRoom` 重新入会；未单独演练重启 |
+| P2-09 | 通过 | ruff/mypy 零错误；pytest 18/18；web `tsc + vite build` 通过 |
 
 **结论**：后端链路通过；浏览器音视频/屏幕共享/主持人转交时序待人工验收。

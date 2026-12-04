@@ -2,6 +2,24 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-04 · 项目文档全面汉化
+
+**提交**：（回填于下方 docs 提交）
+
+**更新**：
+- 项目自有文档统一中文：README 的 “Quick Start” 改为“快速开始”，docs 内 “Phase” 改为“阶段”，契约/部署/提示词等英文模块名改为中文。
+- 验收状态统一中文：`PASS/PARTIAL/MANUAL/BLOCKED/FAIL` 全部替换为“通过/部分通过/待人工/阻塞/未通过”。
+- OpenAPI 文档同步汉化：路由 tag 改为中文，26 个接口补充中文 `summary`。
+- 新增 `docs/constraints/documentation.md`，明确项目自有文档中文规则、技术专有名词例外、状态词统一口径与检查项；CLAUDE/docs 索引已登记。
+
+**新特性**：
+- 文档阅读与验收口径统一中文；Swagger 接口列表中文可读。
+
+**遗留**：
+- 第三方引用资料（`apple-design` 的 Apple HIG 原文）保留英文并注明来源；代码标识、命令、路径、协议字段不翻译。
+
+**验收**：文档英文长句扫描只剩命令/技术标识；`ruff`/`mypy`/`pytest 35` 通过；OpenAPI/TS 重新生成；web build 通过。
+
 ## 2026-12-04 · 补齐旧 MCS 收尾能力
 
 **提交**：`8f81e4b`（feat(mcs): 补齐关会收尾、重启对账与成员查询）。
@@ -75,7 +93,7 @@
 
 **验收**：ruff/mypy 零错误、pytest 32/32、`npm run build` 通过；浏览器实测两人宫格/演讲者、头像/名称、聊天未读数、会控开关、主持人结束按钮；1280×800 与 390×844 截图检查，无 `undefined` 文本。
 
-## 2026-12-03 · Phase 4 SFU 池 + 预约会议 + 三端运维物料
+## 2026-12-03 · 阶段 4 SFU 池 + 预约会议 + 三端运维物料
 
 **提交**：`90f7a24`（fix(stt): 就绪字幕纪要运行依赖与超时容错）、`9215855`（feat(meeting): 完成 SFU 池调度、预约会议与成员控制）、`5c1c2c0`（feat(deploy): 补齐 STT 镜像、K8s/Prometheus 与 Tauri 壳物料）。
 
@@ -100,9 +118,9 @@
 
 **验收**：ruff/mypy 零错误、pytest 30/30、web `tsc + vite build` 通过；真实 LiveKit + CPU FunASR + Ollama 跑通字幕落 Redis 与结构化纪要；预约创建→提前入会→关闭→取消 curl 全流程通过；字幕关闭容错 200。
 
-## 2026-12-03 · Phase 5 字幕与纪要
+## 2026-12-03 · 阶段 5 字幕与纪要
 
-**提交**：`cf911e2`（feat(stt): 实现 Phase 5 字幕与 AI 纪要）、`095021f`（fix(stt): 字幕启停先保证 worker 与房间状态一致）、`f45cb51`（fix(stt): worker 隔离到 18090 并禁用本地代理）。
+**提交**：`cf911e2`（feat(stt): 实现 阶段 5 字幕与 AI 纪要）、`095021f`（fix(stt): 字幕启停先保证 worker 与房间状态一致）、`f45cb51`（fix(stt): worker 隔离到 18090 并禁用本地代理）。
 
 **更新**：
 - STT worker：移植旧工程的 FunASR/sherpa 引擎、600ms 流式断句、ct-punc、隐藏参与者订阅、transcription 发布、Redis sink；同库双入口，`poetry run meeting stt` 启动控制面 :18090（`/v1/jobs`、`/v1/summary`）。
@@ -119,7 +137,7 @@
 
 **验收**：ruff/mypy 零错误、pytest 23/23、web `tsc + vite build` 通过；字幕/纪要端到端待 worker 启动后人工验收。
 
-## 2026-12-03 · Phase 3 第二批：旧 UI 移植 + 设备检测 + 虚拟背景
+## 2026-12-03 · 阶段 3 第二批：旧 UI 移植 + 设备检测 + 虚拟背景
 
 **提交**：`b6225af`（feat(web): 移植旧版玻璃 UI，新增设备检测与虚拟背景）。
 
@@ -135,14 +153,14 @@
 
 **遗留**：
 - 旧首页的预约会议/月历未搬（后端尚无预约接口）。
-- 私聊/文件传输、字幕条与纪要面板未做（字幕/纪要在 Phase 5）。
+- 私聊/文件传输、字幕条与纪要面板未做（字幕/纪要在 阶段 5）。
 - 虚拟背景与摄像头取流需真机人工验收。
 
 **验收**：`tsc --noEmit && vite build` 通过；首页与设备检测弹层已用浏览器截图确认；真机摄像头/虚拟背景待人工验收。
 
-## 2026-12-03 · Phase 3 核心交互（第一批）
+## 2026-12-03 · 阶段 3 核心交互（第一批）
 
-**提交**：`16d69dc`（feat(meeting): Phase 3 核心交互与三路画质选择）。
+**提交**：`16d69dc`（feat(meeting): 阶段 3 核心交互与三路画质选择）。
 
 **更新**：
 - MCS：新增 `/room/transferHost`、`/room/muteAll`、`/room/removeParticipant`（主持人校验，DB 与 LiveKit attributes 同步）；livekit 封装补充静音麦克风/移除成员。
@@ -178,9 +196,9 @@
 
 **验收**：待用户双窗口复测（远端清晰度、延迟、统计角标数值）。
 
-## 2026-12-03 · Phase 2 会议核心
+## 2026-12-03 · 阶段 2 会议核心
 
-**提交**：`0df6f75`（feat(mcs): 实现 Phase 2 会议核心）。
+**提交**：`0df6f75`（feat(mcs): 实现 阶段 2 会议核心）。
 
 **更新**：
 - MCS：实现 `fastRoom/joinRoom/closeRoom/roomInfo`、JWT 鉴权（`/auth/token` + CLI `create-user`）、官方 webhook 验签与事件处理；`livekit` 服务封装（create/delete/list/update attributes）；主持人掉线转交。
@@ -199,9 +217,9 @@
 - 主持人权威仍以 `creator_id` 为准；JWT 鉴权已具备但会议端点尚未强制 Bearer。
 - 纪要/字幕仍为阶段 5。
 
-**验收**：P2-01/03/05/06/09 PASS；P2-02/04 MANUAL；P2-07/08 PARTIAL。详见 `docs/phases/phase-2-meeting-core.md`。
+**验收**：P2-01/03/05/06/09 通过；P2-02/04 待人工；P2-07/08 部分通过。详见 `docs/phases/phase-2-meeting-core.md`。
 
-## 2026-12-03 · Phase 1 工程框架搭建
+## 2026-12-03 · 阶段 1 工程框架搭建
 
 **提交**：`2877f82`（feat(framework): 初始化 meetingPlugin 工程框架与验收体系）。
 
@@ -220,9 +238,9 @@
 - 本地部署物料：compose（postgres/redis/livekit + 可选 ollama/app）、livekit 单 UDP mux + node_ip 说明、nginx。
 
 **遗留**：
-- 会议生命周期、鉴权、webhook、池调度完整实现、字幕/纪要逻辑均为阶段化占位（Phase 2/4/5）。
-- 前端仅健康检查骨架，会议 UI 待 Phase 2/3。
+- 会议生命周期、鉴权、webhook、池调度完整实现、字幕/纪要逻辑均为阶段化占位（阶段 2/4/5）。
+- 前端仅健康检查骨架，会议 UI 待 阶段 2/3。
 - 宿主端口避让已写入配置：postgres 55432、redis 56379、MCS 18000（本机 5432/6379/8000 被既有服务占用）；容器运行在 Windows Docker Desktop（desktop-linux）。
 - WSL 原生 docker 中的 meetingPlugin 容器与 旧工程 Prometheus 已清理（旧工程 Prometheus 镜像/配置/数据卷保留，可重建）。
 
-**验收**：Phase 1 通过 15/15（见 `docs/phases/phase-1-framework.md` 交付记录）。要点：poetry install 成功；compose 组件健康（postgres/redis/livekit）；alembic 建表 4 张；`/health` 200、`/docs` 200、桩端点 501 统一响应；OpenAPI→TS 生成链与字段传播（trace_id 1/1→0/0）验证；ruff/mypy 零错误、pytest 14/14；pre-commit 三项 Passed；技能 Junction 成功。
+**验收**：阶段 1 通过 15/15（见 `docs/phases/phase-1-framework.md` 交付记录）。要点：poetry install 成功；compose 组件健康（postgres/redis/livekit）；alembic 建表 4 张；`/health` 200、`/docs` 200、桩端点 501 统一响应；OpenAPI→TS 生成链与字段传播（trace_id 1/1→0/0）验证；ruff/mypy 零错误、pytest 14/14；pre-commit 三项 Passed；技能 Junction 成功。

@@ -1,4 +1,4 @@
-# Phase 4 验收：SFU 池调度
+# 阶段 4 验收：SFU 池调度
 
 ## 目标
 
@@ -29,17 +29,17 @@
 
 ## 交付记录
 
-**2026-12-03 · Phase 4（代码交付 + 单机/单元验收）**
+**2026-12-03 · 阶段 4（代码交付 + 单机/单元验收）**
 
 | 编号 | 结果 | 说明 |
 |---|---|---|
-| P4-01 | PASS | `NodeRegistry` 启动刷新循环，按 `metrics_interval_sec=10` 调官方 `RoomService.ListRooms`；用房间数/参与人数/发布者数对容量归一化取最大值作为负载；单机 native LiveKit 下已验证。 |
-| P4-02 | PASS（单测） | `balanced` 取最闲、`concentrated` 取最满；`tests/test_scheduler.py` 覆盖。 |
-| P4-03 | PASS（单测） | 装箱策略连续建房优先填满同节点；容量边界有测试。 |
-| P4-04 | PARTIAL | 建房按预估人数做容量匹配，超阈值只落满足容量的节点；真实“大房独占 + 多节点”需两台 SFU 演练。 |
-| P4-05 | PASS（单测） | `set_draining` 后调度排除该节点；`/mcs-api/sfu/drain` 已提供。 |
-| P4-06 | PARTIAL | 官方 webhook 处理 `room_finished`/`participant_left`；客户端依赖 LiveKit 自动重连，跨节点重建未做故障演练。 |
-| P4-07 | PASS | 单节点 ListRooms 失败即标记 offline 并跳过选点。 |
-| P4-08 | PASS | ruff/mypy 零错误、pytest 30/30、web tsc+vite build 通过。 |
+| P4-01 | 通过 | `NodeRegistry` 启动刷新循环，按 `metrics_interval_sec=10` 调官方 `RoomService.ListRooms`；用房间数/参与人数/发布者数对容量归一化取最大值作为负载；单机 native LiveKit 下已验证。 |
+| P4-02 | 通过（单测） | `balanced` 取最闲、`concentrated` 取最满；`tests/test_scheduler.py` 覆盖。 |
+| P4-03 | 通过（单测） | 装箱策略连续建房优先填满同节点；容量边界有测试。 |
+| P4-04 | 部分通过 | 建房按预估人数做容量匹配，超阈值只落满足容量的节点；真实“大房独占 + 多节点”需两台 SFU 演练。 |
+| P4-05 | 通过（单测） | `set_draining` 后调度排除该节点；`/mcs-api/sfu/drain` 已提供。 |
+| P4-06 | 部分通过 | 官方 webhook 处理 `room_finished`/`participant_left`；客户端依赖 LiveKit 自动重连，跨节点重建未做故障演练。 |
+| P4-07 | 通过 | 单节点 ListRooms 失败即标记 offline 并跳过选点。 |
+| P4-08 | 通过 | ruff/mypy 零错误、pytest 30/30、web tsc+vite build 通过。 |
 
 **结论**：池化调度、drain、离线检测已按官方 API 落地并通过单元测试；多节点装箱、故障重分配、大房独占需两台以上 SFU 做人工演练。原计划“拉 Prometheus”改为 `RoomService.ListRooms`，避免依赖 fork 指标，官方 Prometheus 指标保留给监控。

@@ -98,3 +98,5 @@ cd web && npm run build        # 前端构建通过
 ## 9. 文档
 
 `docs/README.md` 为索引（想做什么 → 看什么）。`docs/constraints/` 是硬约束；`docs/modules/<m>/acceptance.md` 是模块验收；`docs/phases/phase-N.md` 是阶段验收。文档增删属于大改动，须登记 changelog。
+
+项目自有文档一律使用中文（README、CLAUDE、docs/**/*.md）；代码、命令、路径、协议字段和技术缩写保留原文。验收状态统一使用“通过 / 部分通过 / 待人工 / 阻塞 / 未通过”，不得只写 PASS/MANUAL/PARTIAL。第三方引用资料（如 apple-design HIG 原文）可保留英文并注明来源。详见 `docs/constraints/documentation.md`。

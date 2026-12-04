@@ -2,7 +2,7 @@
 
 ## 判定规则
 
-同 MCS：自动项执行并记录；未到期判据标注阶段；FAIL/BLOCKED 即未通过；MANUAL 需列出。
+同 MCS：自动项执行并记录；未到期判据标注阶段；未通过/阻塞即判定未通过；待人工项需列出。
 
 ## 阶段 1 判据（框架）
 
@@ -36,15 +36,15 @@
 
 | 编号 | 结果 | 证据 |
 |---|---|---|
-| S1 | PASS | 默认依赖下 `import meeting.main` 成功，不拉 funasr/torch。 |
-| S2 | PASS | `meeting stt`（或 `python -m meeting.worker`）启动 :18090；`GET /health` 返回 `{"status":"ok","jobs":0}`。 |
-| S3 | PASS | 未装 stt extra 时引擎导入报错带安装提示。 |
-| S4 | PASS | `meeting config-check` 正确输出 engine/device/worker 配置。 |
-| S5 | PARTIAL | CPU FunASR（paraformer-zh-streaming + ct-punc）可跑；RTF 未量化。 |
-| S6 | PARTIAL | 样例 WAV 发布后字幕链路跑通；浏览器实时麦克风待人工。 |
-| S7 | PASS | `rtc-transcript-159469` 含 final：`欢迎大家来体验打摩院推出的语音识别模型。` |
-| S8 | PASS | Ollama qwen2.5:3b 返回结构化 title/summary/topics/decisions/action_items；`rtc-summary-159469` 可读。 |
-| S9 | PASS | 样例末句完整，`finish()` 冲刷有效。 |
-| S10 | PARTIAL | setSubtitle 关闭在房间已回收时仍返回 200；末句 closeRoom 瞬间落 sink 未单独压测。 |
+| S1 | 通过 | 默认依赖下 `import meeting.main` 成功，不拉 funasr/torch。 |
+| S2 | 通过 | `meeting stt`（或 `python -m meeting.worker`）启动 :18090；`GET /health` 返回 `{"status":"ok","jobs":0}`。 |
+| S3 | 通过 | 未装 stt extra 时引擎导入报错带安装提示。 |
+| S4 | 通过 | `meeting config-check` 正确输出 engine/device/worker 配置。 |
+| S5 | 部分通过 | CPU FunASR（paraformer-zh-streaming + ct-punc）可跑；RTF 未量化。 |
+| S6 | 部分通过 | 样例 WAV 发布后字幕链路跑通；浏览器实时麦克风待人工。 |
+| S7 | 通过 | `rtc-transcript-159469` 含 final：`欢迎大家来体验打摩院推出的语音识别模型。` |
+| S8 | 通过 | Ollama qwen2.5:3b 返回结构化 title/summary/topics/decisions/action_items；`rtc-summary-159469` 可读。 |
+| S9 | 通过 | 样例末句完整，`finish()` 冲刷有效。 |
+| S10 | 部分通过 | setSubtitle 关闭在房间已回收时仍返回 200；末句 closeRoom 瞬间落 sink 未单独压测。 |
 
 **已知修复**：MCS→worker 使用 `trust_env=False` 绕过系统代理；纪要生成 300s 超时；字幕关闭容错。

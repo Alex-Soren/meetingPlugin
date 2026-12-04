@@ -1,4 +1,4 @@
-# Deploy 验收
+# 部署验收
 
 ## 阶段 1 判据
 
@@ -32,4 +32,4 @@
 
 ## 交付记录
 
-**2026-12-03 · Phase 2**：D1–D6 PASS（compose 校验、postgres/redis/livekit 健康、UDP mux + node_ip 说明、密钥不入库、restart 策略）。D7 应用镜像未构建（profile `app`）；D8 反代待 Phase 6。
+**2026-12-03 · 阶段 2**：D1–D6 通过（compose 校验、postgres/redis/livekit 健康、UDP mux + node_ip 说明、密钥不入库、restart 策略）。D7 应用镜像未构建（profile `app`）；D8 反代待 阶段 6。

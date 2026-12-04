@@ -1,8 +1,8 @@
-# Phase 1 验收：工程框架搭建
+# 阶段 1 验收：工程框架搭建
 
 ## 目标
 
-在 `meetingPlugin/` 交付可运行的项目框架、AI 技能、约束文档与验收体系；本阶段验收通过后方可进入 Phase 2。
+在 `meetingPlugin/` 交付可运行的项目框架、AI 技能、约束文档与验收体系；本阶段验收通过后方可进入 阶段 2。
 
 ## 范围
 
@@ -35,12 +35,12 @@
 ## 回归纪律
 
 - 本阶段为框架，无业务回归；但 P1-07/09/10/11 必须每条实跑。
-- 环境不具备时（如无 PostgreSQL），P1-05/06 标记 BLOCKED 并说明，不得伪造通过。
+- 环境不具备时（如无 PostgreSQL），P1-05/06 标记 阻塞 并说明，不得伪造通过。
 
 ## 未覆盖需人工
 
 - Windows 本机 Python/conda 路径与 tms 环境差异。
-- Docker Desktop 在 Windows 下的 UDP 真实连通性（Phase 2 用浏览器验收）。
+- Docker Desktop 在 Windows 下的 UDP 真实连通性（阶段 2 用浏览器验收）。
 
 ## 交付记录
 
@@ -49,26 +49,26 @@
 
 | 编号 | 结果 | 证据 |
 |---|---|---|
-| P1-01 | PASS | 44 目录、117 个暂存文件；meeting/{api,schemas,services,db,core,stt}、deploy、web、docs、.ai/skills 齐全 |
-| P1-02 | PASS | `poetry install` 成功；`poetry.lock` 生成；in-project `.venv` |
-| P1-03 | PASS | `config ok: env=dev timezone=Asia/Shanghai db=localhost:55432/meeting`；`livekit nodes=1 engine=funasr` |
-| P1-04 | PASS | `docker compose config` exit=0 |
-| P1-05 | PASS | postgres healthy（宿主 55432，避让既有 5432）、redis healthy（56379）、livekit Up（7880-7882）；`curl 7880`=200 |
-| P1-06 | PASS | `alembic upgrade head` 成功；表 meeting/sfu_node/summary/user + alembic_version |
-| P1-07 | PASS | `/health` 200 `{status:ok,service:mcs,version:0.1.0}`；`/docs` 200；`/openapi.json` 正常 |
-| P1-08 | PASS | `meeting --help` 列出 config-check/export-openapi/migrate/run/stt/sync-skills/print-config |
-| P1-09 | PASS | OpenAPI 导出 + openapi-typescript 7.13.0 生成；字段传播测试：加 `trace_id` 后 openapi=1/ts=1，回退后 0/0 |
-| P1-10 | PASS | `npm install` 85 包；`npm run build` 成功（dist；index js 143.45 kB / gzip 46.26 kB） |
-| P1-11 | PASS | ruff `All checks passed`；mypy 44 files no issues；pytest 14 passed |
-| P1-12 | PASS | `pre-commit install`；`run --all-files` 三项全 Passed |
-| P1-13 | PASS | `.zcode/.claude/.opencode/skills` Junction → `.ai/skills` |
-| P1-14 | PASS | constraints 4 份、modules 5×2、phases 6 份、README 索引、changelog 首条 |
-| P1-15 | PASS | 本文件判据均带命令与预期，已逐条执行 |
+| P1-01 | 通过 | 44 目录、117 个暂存文件；meeting/{api,schemas,services,db,core,stt}、deploy、web、docs、.ai/skills 齐全 |
+| P1-02 | 通过 | `poetry install` 成功；`poetry.lock` 生成；in-project `.venv` |
+| P1-03 | 通过 | `config ok: env=dev timezone=Asia/Shanghai db=localhost:55432/meeting`；`livekit nodes=1 engine=funasr` |
+| P1-04 | 通过 | `docker compose config` exit=0 |
+| P1-05 | 通过 | postgres healthy（宿主 55432，避让既有 5432）、redis healthy（56379）、livekit Up（7880-7882）；`curl 7880`=200 |
+| P1-06 | 通过 | `alembic upgrade head` 成功；表 meeting/sfu_node/summary/user + alembic_version |
+| P1-07 | 通过 | `/health` 200 `{status:ok,service:mcs,version:0.1.0}`；`/docs` 200；`/openapi.json` 正常 |
+| P1-08 | 通过 | `meeting --help` 列出 config-check/export-openapi/migrate/run/stt/sync-skills/print-config |
+| P1-09 | 通过 | OpenAPI 导出 + openapi-typescript 7.13.0 生成；字段传播测试：加 `trace_id` 后 openapi=1/ts=1，回退后 0/0 |
+| P1-10 | 通过 | `npm install` 85 包；`npm run build` 成功（dist；index js 143.45 kB / gzip 46.26 kB） |
+| P1-11 | 通过 | ruff `All checks passed`；mypy 44 files no issues；pytest 14 passed |
+| P1-12 | 通过 | `pre-commit install`；`run --all-files` 三项全 Passed |
+| P1-13 | 通过 | `.zcode/.claude/.opencode/skills` Junction → `.ai/skills` |
+| P1-14 | 通过 | constraints 4 份、modules 5×2、phases 6 份、README 索引、changelog 首条 |
+| P1-15 | 通过 | 本文件判据均带命令与预期，已逐条执行 |
 
-**结论**：Phase 1 验收通过（15/15 PASS）。
+**结论**：阶段 1 验收通过（15/15 通过）。
 
 **环境备注**：
 - Windows 侧原无 Python/Docker CLI；已安装 Python 3.13.17 + Poetry 2.5.2；容器运行在 **Windows Docker Desktop（desktop-linux）**。
 - 宿主端口避让：postgres 55432、redis 56379（5432/6379 被既有容器占用）、MCS 18000（8000 被既有服务占用）；LiveKit 7880/7881/tcp、7882/udp。
 - WSL 原生 docker 中的 meetingPlugin 容器已清理并迁移至 Docker Desktop；仅保留用户既有的 postgres/redis/postgres-mcp。
-- LiveKit 媒体 UDP 的真实客户端连通性留待 Phase 2 浏览器验收。
+- LiveKit 媒体 UDP 的真实客户端连通性留待 阶段 2 浏览器验收。

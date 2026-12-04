@@ -10,10 +10,10 @@ from meeting.schemas.base import MeetingResponse
 from meeting.schemas.subtitle import SubtitleParams
 from meeting.services import stt_control
 
-router = APIRouter(prefix="/mcs-api/room", tags=["subtitle"])
+router = APIRouter(prefix="/mcs-api/room", tags=["字幕"])
 
 
-@router.post("/setSubtitle", response_model=MeetingResponse[dict[str, bool]])
+@router.post("/setSubtitle", response_model=MeetingResponse[dict[str, bool]], summary="设置字幕开关")
 async def set_subtitle(
     params: SubtitleParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[dict[str, bool]]:

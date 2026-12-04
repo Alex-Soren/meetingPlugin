@@ -4,7 +4,7 @@
 
 - 每条判据给出验证方式与预期；自动项由 `acceptance-check` 执行并记录。
 - 当前阶段未到期的判据标注阶段，不计入当期通过率。
-- 存在 FAIL/BLOCKED 即判定未通过；MANUAL 不计入通过但需列出。
+- 存在 未通过/阻塞 即判定未通过；待人工 不计入通过但需列出。
 
 ## 阶段 1 判据（框架）
 
@@ -49,12 +49,12 @@
 
 ## 交付记录
 
-**2026-12-03 · Phase 2**：
-- M9 PASS：fastRoom 建房并落库（`sfu_id=sfu1`、`status=1`）。
-- M10 PASS：密码守卫单测通过；主持人/普通成员 token 的 `is_host` 正确。
-- M11 PASS：非主持人 closeRoom 403；主持人 closeRoom 后 `status=2`、LiveKit 房间删除。
-- M12 PASS：伪造签名 401；真实 LiveKit webhook（room_started）200 OK。
-- 浏览器时序（音视频/共享/主持人转交）MANUAL，见 `docs/phases/phase-2-meeting-core.md`。
+**2026-12-03 · 阶段 2**：
+- M9 通过：fastRoom 建房并落库（`sfu_id=sfu1`、`status=1`）。
+- M10 通过：密码守卫单测通过；主持人/普通成员 token 的 `is_host` 正确。
+- M11 通过：非主持人 closeRoom 403；主持人 closeRoom 后 `status=2`、LiveKit 房间删除。
+- M12 通过：伪造签名 401；真实 LiveKit webhook（room_started）200 OK。
+- 浏览器时序（音视频/共享/主持人转交）待人工，见 `docs/phases/phase-2-meeting-core.md`。
 
 **2026-12-04 · 旧 MCS 收尾能力补齐**
 

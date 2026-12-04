@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /** 健康检查 */
         get: operations["health_health_get"];
         put?: never;
         post?: never;
@@ -28,7 +28,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ready */
+        /** 就绪检查 */
         get: operations["ready_ready_get"];
         put?: never;
         post?: never;
@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Issue Token */
+        /** 签发用户令牌 */
         post: operations["issue_token_mcs_api_auth_token_post"];
         delete?: never;
         options?: never;
@@ -64,7 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Room */
+        /** 创建快速会议 */
         post: operations["create_room_mcs_api_room_fastRoom_post"];
         delete?: never;
         options?: never;
@@ -81,7 +81,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Join Room */
+        /** 加入会议 */
         post: operations["join_room_mcs_api_room_joinRoom_post"];
         delete?: never;
         options?: never;
@@ -98,7 +98,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Close Room */
+        /** 结束会议 */
         post: operations["close_room_mcs_api_room_closeRoom_post"];
         delete?: never;
         options?: never;
@@ -113,7 +113,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Room Info */
+        /** 查询房间信息 */
         get: operations["room_info_mcs_api_room_roomInfo_get"];
         put?: never;
         post?: never;
@@ -130,7 +130,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Room Members */
+        /** 查询在线成员 */
         get: operations["room_members_mcs_api_room_members_get"];
         put?: never;
         post?: never;
@@ -149,7 +149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Transfer Host */
+        /** 移交主持人 */
         post: operations["transfer_host_mcs_api_room_transferHost_post"];
         delete?: never;
         options?: never;
@@ -166,7 +166,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mute All */
+        /** 全体静音 */
         post: operations["mute_all_mcs_api_room_muteAll_post"];
         delete?: never;
         options?: never;
@@ -183,7 +183,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Remove Participant */
+        /** 移除成员 */
         post: operations["remove_participant_mcs_api_room_removeParticipant_post"];
         delete?: never;
         options?: never;
@@ -200,7 +200,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Schedule Room */
+        /** 预约会议 */
         post: operations["schedule_room_mcs_api_room_scheduleRoom_post"];
         delete?: never;
         options?: never;
@@ -215,7 +215,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Rooms */
+        /** 查询会议列表 */
         get: operations["list_rooms_mcs_api_room_rooms_get"];
         put?: never;
         post?: never;
@@ -234,7 +234,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel Scheduled Room */
+        /** 取消预约 */
         post: operations["cancel_scheduled_room_mcs_api_room_cancelScheduledRoom_post"];
         delete?: never;
         options?: never;
@@ -251,7 +251,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Update Scheduled Room */
+        /** 修改预约 */
         post: operations["update_scheduled_room_mcs_api_room_updateScheduledRoom_post"];
         delete?: never;
         options?: never;
@@ -268,7 +268,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mute Participant */
+        /** 静音成员 */
         post: operations["mute_participant_mcs_api_room_muteParticipant_post"];
         delete?: never;
         options?: never;
@@ -285,7 +285,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rename Participant */
+        /** 修改成员名称 */
         post: operations["rename_participant_mcs_api_room_renameParticipant_post"];
         delete?: never;
         options?: never;
@@ -302,7 +302,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Update Room Attributes */
+        /** 更新会控权限 */
         post: operations["update_room_attributes_mcs_api_room_updateRoomAttributes_post"];
         delete?: never;
         options?: never;
@@ -319,7 +319,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register Node */
+        /** 注册 SFU 节点 */
         post: operations["register_node_mcs_api_sfu_register_post"];
         delete?: never;
         options?: never;
@@ -336,7 +336,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Heartbeat */
+        /** SFU 心跳 */
         post: operations["heartbeat_mcs_api_sfu_heartbeat_post"];
         delete?: never;
         options?: never;
@@ -351,7 +351,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Nodes */
+        /** 查询 SFU 节点 */
         get: operations["list_nodes_mcs_api_sfu_nodes_get"];
         put?: never;
         post?: never;
@@ -371,7 +371,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Drain Node
+         * 设置节点排空
          * @description 标记节点 drain：不再接新房间；既有房间不受影响。
          */
         post: operations["drain_node_mcs_api_sfu_drain_post"];
@@ -391,7 +391,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Webhook
+         * 接收 LiveKit 事件
          * @description 接收官方 LiveKit webhook：验签后处理 room_finished / participant_left。
          */
         post: operations["webhook_mcs_api_sfu_webhook_post"];
@@ -410,7 +410,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Set Subtitle */
+        /** 设置字幕开关 */
         post: operations["set_subtitle_mcs_api_room_setSubtitle_post"];
         delete?: never;
         options?: never;
@@ -425,10 +425,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Summary */
+        /** 查询纪要 */
         get: operations["get_summary_mcs_api_room_summary_get"];
         put?: never;
-        /** Generate Summary */
+        /** 生成纪要 */
         post: operations["generate_summary_mcs_api_room_summary_post"];
         delete?: never;
         options?: never;
