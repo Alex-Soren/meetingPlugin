@@ -2,6 +2,33 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-04 · 房间会话鉴权与全量修复
+
+**提交**：本次提交。
+
+**更新**：
+- 鉴权：新增房间会话 token（`kind=session`）与 host token（`kind=host`）；会控/成员/字幕/纪要接口改为 Bearer 会话 token，服务端从 token subject 取用户 ID；创建者入会必须携带 host token；预约修改/取消只接受 host token；新增 `POST /room/refreshHostToken`，主持权转交后新主持人可换发 host token。
+- SFU 管理面（注册/心跳/节点/排空）改为 admin JWT；STT worker `/v1/*` 支持 `X-Worker-Token`，`/health` 保持开放。
+- LiveKit：入会 token 去除 `room_admin`、默认 1h TTL；单机与 K8s 的 `room.auto_create=false`，防止旧 token 重建幽灵房。
+- 调度：创建/预约先解析全局人数上限再选点；房间数/成员容量不足直接返回 503，不再回退超卖节点。
+- 事务：入会首次建房、关会、取消/修改预约、主持权转交、会控更新加行锁；重复关会返回 `closed=false`；建房/预约会议号冲突回滚并清理空房。
+- 契约：`joinRoom`/`fastRoom` 返回 `session_token`/`host_token`；补充长度、ID 字符集、人数、预约时间范围校验；修改预约支持显式清空 `scheduled_end`。
+- STT：取消/关会时先刷出缓冲和最后一句再退出；轨道任务结束后从字典清理；Redis sink 增加 3 次退避重试；纪要生成加房间级锁、忽略环境代理、防重复生成。
+- 部署：compose 应用栈补齐迁移、数据库/Redis/LiveKit/worker token 环境变量、Web 内置 nginx 代理与 STT 服务；K8s 增加 `/rtc` 信令入口、`public_ws_url`、CPU STT、模型可写缓存、Ollama 清单与 worker token；新增根/前端 `.dockerignore`。
+- 前端：登录后自动带会话 token；创建/预约保存 host token、重入会与预约编辑自动携带；断线自动退出；屏幕共享音频播放；成员被关闭麦克风/摄像头/共享时立即收口；切换媒体失败提示；聊天 4000 字/14KB 上限与输入法回车处理；本机身份首次运行即落盘；释放文件 blob URL。
+- 文档：更新安全/API 约束、MCS 设计、K8s/部署说明与验收记录。
+
+**新特性**：
+- 无账号体系下也有可验证的主持人身份与房间级权限；会控接口不再信任客户端自报 `user_id`。
+- 大房间不会因调度回退被塞进超容量节点；关会/重入会/预约修改的竞态有数据库行锁保护。
+- 浏览器断线、屏幕共享声音、会控开关和聊天边界行为完整。
+
+**遗留**：
+- 会控权限是客户端收口 + 服务端校验开关，未撤销已发布轨道的 LiveKit publish 权限。
+- STT 镜像未在本机完成完整构建验证；GPU 需自行替换 CUDA 基础镜像。
+
+**验收**：`ruff` / `mypy` 通过；`pytest 46/46`；`npm run typecheck`、`npm run build` 通过；OpenAPI/TS 重新生成；待人工双浏览器验证主持人重入、预约编辑、断线退出与屏幕共享音频。
+
 ## 2026-12-04 · 数据库迁移与模型注释
 
 **提交**：本次提交。

@@ -14,6 +14,8 @@ htmlcov/
 config.yaml
 .env
 .env.*
+# 开发环境自动生成的 JWT 密钥（重启后保持 host token 有效）
+.meeting-dev-jwt-secret
 !.env.example
 !.env.dev.example
 # 原生 LiveKit 运行时配置（含本机 IP，由脚本生成）

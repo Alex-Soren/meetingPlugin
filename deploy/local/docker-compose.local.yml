@@ -59,15 +59,30 @@ services:
     volumes:
       - ollamadata:/root/.ollama
 
-  # 应用镜像（可选）：需要先有 poetry.lock 与 web 依赖
+  # 应用镜像（可选）：先导出 MEETING_JWT_SECRET / LIVEKIT_API_SECRET / STT_WORKER_TOKEN
   mcs:
     profiles: ["app"]
     build:
       context: ../..
       dockerfile: Dockerfile
     restart: unless-stopped
-    env_file:
-      - ../dev/.env.dev
+    command:
+      - sh
+      - -c
+      - alembic -c meeting/db/alembic.ini upgrade head && uvicorn meeting.main:app --host 0.0.0.0 --port 8000
+    environment:
+      MEETING_CONFIG: /app/config.yaml
+      MEETING_DATABASE_URL: postgresql+asyncpg://meeting@postgres:5432/meeting
+      MEETING_DATABASE_URL_SYNC: postgresql+psycopg2://meeting@postgres:5432/meeting
+      MEETING_REDIS_URL: redis://redis:6379/0
+      MEETING_LIVEKIT_API_KEY: devkey
+      MEETING_LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?请设置 LIVEKIT_API_SECRET}
+      MEETING_JWT_SECRET: ${MEETING_JWT_SECRET:?请设置 MEETING_JWT_SECRET}
+      MEETING_STT_WORKER_TOKEN: ${STT_WORKER_TOKEN:?请设置 STT_WORKER_TOKEN}
+      # 浏览器访问的 LiveKit 信令地址；局域网部署改成 ws://<服务器IP>:19000 或 wss://域名
+      MEETING_LIVEKIT_PUBLIC_WS_URL: ${MEETING_PUBLIC_WS_URL:-ws://localhost:19000}
+    volumes:
+      - ../dev/config.docker.yaml:/app/config.yaml:ro
     ports:
       - "18000:8000"
     depends_on:
@@ -87,7 +102,34 @@ services:
     depends_on:
       - mcs
 
+  # 可选：字幕/纪要 worker（镜像较大，首次启动会下载模型）
+  stt-worker:
+    profiles: ["ai"]
+    build:
+      context: ../..
+      dockerfile: Dockerfile.stt
+    restart: unless-stopped
+    environment:
+      MEETING_CONFIG: /app/config.yaml
+      MEETING_DATABASE_URL: postgresql+asyncpg://meeting@postgres:5432/meeting
+      MEETING_DATABASE_URL_SYNC: postgresql+psycopg2://meeting@postgres:5432/meeting
+      MEETING_REDIS_URL: redis://redis:6379/0
+      MEETING_LIVEKIT_API_KEY: devkey
+      MEETING_LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?请设置 LIVEKIT_API_SECRET}
+      MEETING_STT_WORKER_TOKEN: ${STT_WORKER_TOKEN:?请设置 STT_WORKER_TOKEN}
+      MODELSCOPE_CACHE: /models/modelscope
+      HF_HOME: /models/huggingface
+    volumes:
+      - ../dev/config.docker.yaml:/app/config.yaml:ro
+      - sttmodels:/models
+    ports:
+      - "18090:18090"
+    depends_on:
+      redis:
+        condition: service_healthy
+
 volumes:
   pgdata:
   redisdata:
   ollamadata:
+  sttmodels:

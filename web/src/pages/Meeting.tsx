@@ -24,6 +24,7 @@ import {
   VideoPresets,
 } from 'livekit-client'
 import type {
+  ByteStreamReader,
   LocalTrackPublication,
   Participant,
   RemoteParticipant,
@@ -34,8 +35,10 @@ import {
   closeRoom,
   muteAll,
   muteParticipant,
+  refreshHostToken,
   removeParticipant,
   renameParticipant,
+  saveHostToken,
   setSubtitle,
   transferHost,
   updateRoomAttributes,
@@ -149,6 +152,7 @@ function AudioRenderer({ track }: { track: Track }) {
 export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: () => void }) {
   const { message } = App.useApp()
   const roomRef = useRef<Room | null>(null)
+  const leavingRef = useRef(false)
   const cameraTrackRef = useRef<LocalVideoTrack | null>(null)
   const effectModeRef = useRef<BackgroundMode>('none')
   const effectImageRef = useRef('')
@@ -188,6 +192,8 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   const [renameTarget, setRenameTarget] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
 
+  const messagesRef = useRef(messages)
+  messagesRef.current = messages
   const panelRef = useRef(panel)
   panelRef.current = panel
   const conversationRef = useRef(conversation)
@@ -266,6 +272,10 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
           })
           return
         }
+        if (track.source === Track.Source.ScreenShareAudio) {
+          upsert(participant.identity, { screenAudio: track })
+          return
+        }
         if (track.kind === Track.Kind.Video) {
           upsert(participant.identity, {
             name: participant.name || participant.identity,
@@ -286,6 +296,8 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       (track: RemoteTrack, _publication: RemoteTrackPublication, participant: RemoteParticipant) => {
         if (track.source === Track.Source.ScreenShare) {
           upsert(participant.identity, { screen: undefined })
+        } else if (track.source === Track.Source.ScreenShareAudio) {
+          upsert(participant.identity, { screenAudio: undefined })
         } else if (track.kind === Track.Kind.Video) {
           upsert(participant.identity, { camera: undefined, camOn: false })
         } else if (track.source === Track.Source.Microphone) {
@@ -392,12 +404,27 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     )
 
     async function receiveFile(
-      reader: { info: { name: string; mimeType: string; size?: number }; readAll: () => Promise<Uint8Array[]> },
+      reader: ByteStreamReader,
       identity: string,
       conversationKey: string,
     ) {
+      const limit = 50 * 1024 * 1024
       try {
-        const chunks = await reader.readAll()
+        if (reader.info.size && reader.info.size > limit) {
+          setNotice('收到的文件超过 50MB，已拒绝保存')
+          return
+        }
+        // 不信任发送端声明的大小：按块累计，超限立即停止，避免会话被大文件撑爆。
+        const chunks: Uint8Array[] = []
+        let total = 0
+        for await (const chunk of reader) {
+          total += chunk.byteLength
+          if (total > limit) {
+            setNotice('收到的文件超过 50MB，已拒绝保存')
+            return
+          }
+          chunks.push(chunk)
+        }
         const blob = new Blob(chunks as BlobPart[], { type: reader.info.mimeType || 'application/octet-stream' })
         const url = URL.createObjectURL(blob)
         const from = room.remoteParticipants.get(identity)?.name || identity
@@ -483,7 +510,15 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       setStatus('已连接')
     })
 
-    room.on(RoomEvent.Disconnected, () => setStatus('已断开'))
+    room.on(RoomEvent.Disconnected, () => {
+      setStatus('已断开')
+      if (!leavingRef.current) {
+        // 被服务端结束/踢出或网络彻底断开：回到首页，避免停留在死界面。
+        leavingRef.current = true
+        message.warning('连接已断开，已退出会议')
+        onLeave()
+      }
+    })
 
     void (async () => {
       try {
@@ -528,6 +563,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     })()
 
     return () => {
+      leavingRef.current = true
       room.disconnect()
       roomRef.current = null
       subtitleStoreRef.current?.clear()
@@ -547,6 +583,73 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   useEffect(() => {
     saveChatHistory(join.room_num, messages)
   }, [join.room_num, messages])
+
+  useEffect(
+    () => () => {
+      // 会话结束时释放文件消息产生的 blob URL，避免长时间会议持续占用内存。
+      for (const message of messagesRef.current) {
+        const url = message.attachment?.url
+        if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
+      }
+    },
+    [],
+  )
+
+  useEffect(() => {
+    if (!isHost) return
+    // 主持权转交后，新主持人用当前会话换发 host token，保证离开后还能以主持人重入。
+    let cancelled = false
+    void refreshHostToken(join.room_num)
+      .then((token) => {
+        if (!cancelled && token) saveHostToken(join.room_num, token)
+      })
+      .catch(() => {
+        // 会话 token 过期或网络异常时不阻塞会议，重入会仍按普通成员处理
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isHost, join.room_num])
+
+  useEffect(() => {
+    const room = roomRef.current
+    if (!room || isHost || status !== '已连接') return
+    // 主持人关闭权限后，非主持人端立即收起对应媒体，避免“开关关了但还在推流”。
+    void (async () => {
+      try {
+        if (!roomAttributes.allow_mem_open_mic && room.localParticipant.isMicrophoneEnabled) {
+          await room.localParticipant.setMicrophoneEnabled(false)
+          setMicOn(false)
+          setMembers((prev) =>
+            prev.map((item) =>
+              item.identity === room.localParticipant.identity ? { ...item, micOn: false } : item,
+            ),
+          )
+          setNotice('主持人已关闭成员麦克风')
+        }
+        if (!roomAttributes.allow_mem_open_cam && room.localParticipant.isCameraEnabled) {
+          await room.localParticipant.setCameraEnabled(false)
+          setCamOn(false)
+          setMembers((prev) =>
+            prev.map((item) =>
+              item.identity === room.localParticipant.identity
+                ? { ...item, camOn: false, camera: undefined }
+                : item,
+            ),
+          )
+          setNotice('主持人已关闭成员摄像头')
+        }
+        if (!roomAttributes.allow_mem_share_screen && room.localParticipant.isScreenShareEnabled) {
+          await room.localParticipant.setScreenShareEnabled(false)
+          setSharing(false)
+          setNotice('主持人已关闭成员屏幕共享')
+        }
+      } catch (err) {
+        setNotice(`应用会控设置失败：${err instanceof Error ? err.message : String(err)}`)
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomAttributes, isHost, status])
 
   function changeNameTag(value: boolean) {
     setClientSettings(saveClientSettings({ showNameTag: value }))
@@ -582,58 +685,88 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   async function toggleMic() {
     const room = roomRef.current
     if (!room) return
+    if (!isHost && !roomAttributes.allow_mem_open_mic && !micOn) {
+      setNotice('主持人已关闭成员麦克风')
+      return
+    }
     const enabled = !micOn
-    await room.localParticipant.setMicrophoneEnabled(enabled)
-    setMicOn(enabled)
-    setMembers((prev) =>
-      prev.map((member) =>
-        member.identity === room.localParticipant.identity
-          ? { ...member, micOn: enabled }
-          : member,
-      ),
-    )
+    try {
+      await room.localParticipant.setMicrophoneEnabled(enabled)
+      setMicOn(enabled)
+      setMembers((prev) =>
+        prev.map((member) =>
+          member.identity === room.localParticipant.identity
+            ? { ...member, micOn: enabled }
+            : member,
+        ),
+      )
+    } catch (err) {
+      setNotice(`麦克风切换失败：${err instanceof Error ? err.message : String(err)}`)
+    }
   }
 
   async function toggleCamera() {
     const room = roomRef.current
     if (!room) return
+    if (!isHost && !roomAttributes.allow_mem_open_cam && !camOn) {
+      setNotice('主持人已关闭成员摄像头')
+      return
+    }
     const enabled = !camOn
-    await room.localParticipant.setCameraEnabled(enabled)
-    setCamOn(enabled)
-    const camera = room.localParticipant.getTrackPublication(Track.Source.Camera)
-    const track = (camera?.track as LocalVideoTrack | undefined) ?? null
-    cameraTrackRef.current = track
-    if (track) void applyEffect(track)
-    setMembers((prev) =>
-      prev.map((member) =>
-        member.identity === room.localParticipant.identity
-          ? { ...member, camOn: enabled, camera: track ?? undefined }
-          : member,
-      ),
-    )
+    try {
+      await room.localParticipant.setCameraEnabled(enabled)
+      setCamOn(enabled)
+      const camera = room.localParticipant.getTrackPublication(Track.Source.Camera)
+      const track = (camera?.track as LocalVideoTrack | undefined) ?? null
+      cameraTrackRef.current = track
+      if (track) void applyEffect(track)
+      setMembers((prev) =>
+        prev.map((member) =>
+          member.identity === room.localParticipant.identity
+            ? { ...member, camOn: enabled, camera: track ?? undefined }
+            : member,
+        ),
+      )
+    } catch (err) {
+      setNotice(`摄像头切换失败：${err instanceof Error ? err.message : String(err)}`)
+    }
   }
 
   async function toggleShare() {
     const room = roomRef.current
     if (!room) return
+    if (!isHost && !roomAttributes.allow_mem_share_screen && !sharing) {
+      setNotice('主持人已关闭成员屏幕共享')
+      return
+    }
     const enabled = !sharing
-    await room.localParticipant.setScreenShareEnabled(enabled)
-    setSharing(enabled)
+    try {
+      await room.localParticipant.setScreenShareEnabled(enabled, { audio: true })
+      setSharing(enabled)
+    } catch (err) {
+      // 用户取消浏览器共享选择器时也可能抛错，回滚状态即可。
+      setSharing(!enabled)
+      if (enabled) setNotice(`屏幕共享失败：${err instanceof Error ? err.message : String(err)}`)
+    }
   }
 
   async function toggleHand() {
     const room = roomRef.current
     if (!room) return
     const next = !raisedHand
-    await room.localParticipant.setAttributes({ isHandsUp: next ? 'true' : 'false' })
-    setRaisedHand(next)
-    setMembers((prev) =>
-      prev.map((member) =>
-        member.identity === room.localParticipant.identity
-          ? { ...member, handUp: next }
-          : member,
-      ),
-    )
+    try {
+      await room.localParticipant.setAttributes({ isHandsUp: next ? 'true' : 'false' })
+      setRaisedHand(next)
+      setMembers((prev) =>
+        prev.map((member) =>
+          member.identity === room.localParticipant.identity
+            ? { ...member, handUp: next }
+            : member,
+        ),
+      )
+    } catch (err) {
+      setNotice(`举手状态更新失败：${err instanceof Error ? err.message : String(err)}`)
+    }
   }
 
   async function sendText(text: string, targetConversation: string) {
@@ -642,6 +775,10 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     const ts = Date.now()
     const to = isDmConversation(targetConversation) ? dmPeerId(targetConversation) : undefined
     const payload = new TextEncoder().encode(JSON.stringify({ text, ts, to }))
+    // LiveKit data packet 上限约 15KB，留出 JSON 信封余量；中文按 UTF-8 字节计算。
+    if (payload.byteLength > 14_000) {
+      throw new Error('消息过长，请缩短后重试')
+    }
     await room.localParticipant.publishData(payload, {
       reliable: true,
       topic: 'chat',
@@ -845,6 +982,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   }
 
   function leave() {
+    leavingRef.current = true
     roomRef.current?.disconnect()
     onLeave()
   }
@@ -1125,6 +1263,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
         <button
           type="button"
           className={'dock-btn' + (!micOn ? ' off' : '')}
+          disabled={!isHost && !roomAttributes.allow_mem_open_mic && !micOn}
           onClick={() => void toggleMic()}
         >
           {micOn ? <AudioFilled /> : <AudioMutedOutlined />}
@@ -1133,12 +1272,18 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
         <button
           type="button"
           className={'dock-btn' + (!camOn ? ' off' : '')}
+          disabled={!isHost && !roomAttributes.allow_mem_open_cam && !camOn}
           onClick={() => void toggleCamera()}
         >
           {camOn ? <VideoCameraFilled /> : <VideoCameraAddOutlined />}
           <span>{camOn ? '关闭视频' : '开启视频'}</span>
         </button>
-        <button type="button" className="dock-btn" onClick={() => void toggleShare()}>
+        <button
+          type="button"
+          className={'dock-btn' + (sharing ? ' active' : '')}
+          disabled={!isHost && !roomAttributes.allow_mem_share_screen && !sharing}
+          onClick={() => void toggleShare()}
+        >
           <DesktopOutlined />
           <span>{sharing ? '停止共享' : '共享屏幕'}</span>
         </button>
@@ -1343,6 +1488,14 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
           .filter((member) => member.audio)
           .map((member) => (
             <AudioRenderer key={`audio-${member.identity}`} track={member.audio as Track} />
+          ))}
+        {members
+          .filter((member) => member.screenAudio)
+          .map((member) => (
+            <AudioRenderer
+              key={`screen-audio-${member.identity}`}
+              track={member.screenAudio as Track}
+            />
           ))}
       </div>
     </div>

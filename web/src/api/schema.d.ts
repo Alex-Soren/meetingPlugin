@@ -140,6 +140,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mcs-api/room/refreshHostToken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 换发主持人凭证
+         * @description 主持权转交后，新主持人可用当前会话 token 换发长期 host token。
+         */
+        post: operations["refresh_host_token_mcs_api_room_refreshHostToken_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mcs-api/room/transferHost": {
         parameters: {
             query?: never;
@@ -517,6 +537,14 @@ export interface components {
             /** Server Time */
             server_time?: string | null;
         };
+        /**
+         * HostTokenResult
+         * @description 会话内换发 host token（主持权转交后新主持人可保存用于重入会）。
+         */
+        HostTokenResult: {
+            /** Host Token */
+            host_token: string;
+        };
         /** HostTransferParams */
         HostTransferParams: {
             /** Room Num */
@@ -564,6 +592,16 @@ export interface components {
             max_participants: number;
             /** Actual Start */
             actual_start?: string | null;
+            /**
+             * Session Token
+             * @default
+             */
+            session_token: string;
+            /**
+             * Host Token
+             * @default
+             */
+            host_token: string;
         };
         /** JoinRoomParams */
         JoinRoomParams: {
@@ -581,6 +619,11 @@ export interface components {
              * @default
              */
             password: string;
+            /**
+             * Host Token
+             * @default
+             */
+            host_token: string;
         };
         /** MeetingResponse[HeartbeatAck] */
         MeetingResponse_HeartbeatAck_: {
@@ -600,6 +643,25 @@ export interface components {
              */
             msg: string;
             data?: components["schemas"]["HeartbeatAck"] | null;
+        };
+        /** MeetingResponse[HostTokenResult] */
+        MeetingResponse_HostTokenResult_: {
+            /**
+             * Code
+             * @default 0
+             */
+            code: number;
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Msg
+             * @default
+             */
+            msg: string;
+            data?: components["schemas"]["HostTokenResult"] | null;
         };
         /** MeetingResponse[JoinInfo] */
         MeetingResponse_JoinInfo_: {
@@ -945,6 +1007,11 @@ export interface components {
             actual_end?: string | null;
             /** Created At */
             created_at?: string | null;
+            /**
+             * Host Token
+             * @default
+             */
+            host_token: string;
         };
         /**
          * RoomMember
@@ -1385,7 +1452,9 @@ export interface operations {
     close_room_mcs_api_room_closeRoom_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1451,7 +1520,9 @@ export interface operations {
             query: {
                 room_num: string;
             };
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1477,10 +1548,45 @@ export interface operations {
             };
         };
     };
+    refresh_host_token_mcs_api_room_refreshHostToken_post: {
+        parameters: {
+            query: {
+                room_num: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_HostTokenResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     transfer_host_mcs_api_room_transferHost_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1513,7 +1619,9 @@ export interface operations {
     mute_all_mcs_api_room_muteAll_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1546,7 +1654,9 @@ export interface operations {
     remove_participant_mcs_api_room_removeParticipant_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1644,7 +1754,9 @@ export interface operations {
     cancel_scheduled_room_mcs_api_room_cancelScheduledRoom_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1677,7 +1789,9 @@ export interface operations {
     update_scheduled_room_mcs_api_room_updateScheduledRoom_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1710,7 +1824,9 @@ export interface operations {
     mute_participant_mcs_api_room_muteParticipant_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1743,7 +1859,9 @@ export interface operations {
     rename_participant_mcs_api_room_renameParticipant_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1776,7 +1894,9 @@ export interface operations {
     update_room_attributes_mcs_api_room_updateRoomAttributes_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1809,7 +1929,9 @@ export interface operations {
     register_node_mcs_api_sfu_register_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1842,7 +1964,9 @@ export interface operations {
     heartbeat_mcs_api_sfu_heartbeat_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1875,7 +1999,9 @@ export interface operations {
     list_nodes_mcs_api_sfu_nodes_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1890,12 +2016,23 @@ export interface operations {
                     "application/json": components["schemas"]["MeetingResponse_list_SFUStatus__"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     drain_node_mcs_api_sfu_drain_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1948,7 +2085,9 @@ export interface operations {
     set_subtitle_mcs_api_room_setSubtitle_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1982,9 +2121,10 @@ export interface operations {
         parameters: {
             query: {
                 room_num: string;
-                user_id?: string;
             };
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2015,7 +2155,9 @@ export interface operations {
             query: {
                 room_num: string;
             };
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

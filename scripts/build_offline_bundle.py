@@ -174,12 +174,18 @@ def main() -> None:
     args = parser.parse_args()
 
     version = project_version()
-    output = args.output or ROOT / "dist" / "offline" / f"meeting-plugin-{version}"
+    output = (args.output or ROOT / "dist" / "offline" / f"meeting-plugin-{version}").resolve()
+    # --force 会递归删除输出目录；禁止把项目根目录或其祖先作为输出。
+    if output == ROOT or ROOT.is_relative_to(output):
+        raise SystemExit(f"拒绝使用项目根目录或其上级作为输出目录：{output}")
     if output.exists():
         if not args.force:
             raise SystemExit(f"输出目录已存在：{output}；使用 --force 覆盖")
         shutil.rmtree(output)
     output.mkdir(parents=True)
+
+    if args.skip_images and (args.image or args.app_images or args.with_ollama):
+        print("警告：--skip-images 已设置，--image/--app-images/--with-ollama 将被忽略", file=sys.stderr)
 
     images = [] if args.skip_images else list(DEFAULT_IMAGES)
     if not args.skip_images:

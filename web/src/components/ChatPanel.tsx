@@ -15,6 +15,8 @@ import {
 import '../styles/ChatPanel.css'
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024
+// LiveKit data packet 约 15KB；按 UTF-8 计算，中文消息约 4000 字以内。
+const MAX_CHAT_CHARS = 4000
 
 function formatClock(ts: number): string {
   const date = new Date(ts)
@@ -172,6 +174,8 @@ export default function ChatPanel({ members, messages, conversation, onConversat
           value={text}
           onChange={(event) => setText(event.target.value)}
           onPressEnter={(event) => {
+            // 中文输入法选词/上屏时的回车不能触发发送。
+            if ((event.nativeEvent as KeyboardEvent).isComposing) return
             if (!event.shiftKey) {
               event.preventDefault()
               void send()
@@ -179,7 +183,8 @@ export default function ChatPanel({ members, messages, conversation, onConversat
           }}
           placeholder={isDm ? '私聊消息，Enter 发送' : '群聊消息，Enter 发送，Shift+Enter 换行'}
           autoSize={{ minRows: 1, maxRows: 3 }}
-          maxLength={100000}
+          maxLength={MAX_CHAT_CHARS}
+          showCount={text.length > MAX_CHAT_CHARS * 0.8}
         />
         <div className="chat-actions">
           <Tooltip title="发送文件（≤50MB）">

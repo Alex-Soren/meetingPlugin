@@ -67,6 +67,27 @@ def test_expected_participants_bin_packing() -> None:
     assert picked.name == "b"
 
 
+def test_no_fitting_node_does_not_oversell() -> None:
+    capacity = NodeCapacity(participants=10)
+    nodes = [
+        _node("a", 0.9, participants=9, capacity=capacity),
+        _node("b", 0.8, participants=8, capacity=capacity),
+    ]
+    assert select_node(nodes, "concentrated", expected_participants=5) is None
+
+
+def test_room_capacity_exhausted_is_excluded() -> None:
+    capacity = NodeCapacity(rooms=2, participants=100)
+    nodes = [
+        _node("a", 0.9, capacity=capacity),
+        _node("b", 0.1, capacity=capacity),
+    ]
+    nodes[0].rooms = 2
+    picked = select_node(nodes, "concentrated")
+    assert picked is not None
+    assert picked.name == "b"
+
+
 def test_compute_load_uses_capacity() -> None:
     status = SFUStatus(
         name="a",

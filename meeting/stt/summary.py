@@ -43,9 +43,12 @@ async def _read_transcript(room: str) -> tuple[str, int]:
     for _, fields in entries:
         text = fields.get("text", "")
         who = fields.get("participant_identity", "未知")
-        start = fields.get("start_ms", "0")
+        try:
+            start = int(fields.get("start_ms", "0"))
+        except (TypeError, ValueError):
+            start = 0
         if text:
-            lines.append(f"[{int(start) // 1000}s] {who}: {text}")
+            lines.append(f"[{start // 1000}s] {who}: {text}")
     return "\n".join(lines), len(entries)
 
 
@@ -104,42 +107,61 @@ def _ollama_chat(model: str, transcript: str) -> dict[str, Any]:
         data=body,
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=600) as response:
+    # 显式禁用环境代理：容器里常带 HTTP_PROXY，访问集群内 Ollama 不应绕代理。
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(request, timeout=600) as response:
         data = json.load(response)
     return _extract_json(data["message"]["content"])
 
 
 @router.post("/v1/summary/{room}")
 async def generate_summary(room: str, req: SummaryRequest | None = None) -> dict[str, Any]:
-    transcript, entries = await _read_transcript(room)
-    if not transcript:
-        raise HTTPException(status_code=404, detail=f"no transcript for room {room}")
-
-    transcript = _trim_transcript(transcript)
-    model = (req.model if req else None) or get_settings().stt.summary_model
+    # 同一房间同时只允许一个生成任务：关会收尾和空闲 worker 可能同时触发。
+    lock_client = _redis()
+    lock_key = f"rtc-summary-lock-{room}"
     try:
-        summary = await asyncio.to_thread(_ollama_chat, model, transcript)
-    except Exception as exc:
-        logger.exception("summary generation failed room=%s", room)
-        raise HTTPException(status_code=502, detail=f"summary generation failed: {exc}") from exc
-
-    result = {
-        "room": room,
-        "model": model,
-        "generated_at_ms": int(time.time() * 1000),
-        "transcript_entries": entries,
-        "summary": summary,
-    }
-    client = _redis()
-    try:
-        await client.set(
-            f"rtc-summary-{room}",
-            json.dumps(result, ensure_ascii=False),
-            ex=get_settings().stt.summary_ttl_sec,
-        )
+        acquired = await lock_client.set(lock_key, "1", nx=True, ex=600)
     finally:
-        await client.aclose()
-    return result
+        await lock_client.aclose()
+    if not acquired:
+        raise HTTPException(status_code=409, detail="summary generation already in progress")
+
+    try:
+        transcript, entries = await _read_transcript(room)
+        if not transcript:
+            raise HTTPException(status_code=404, detail=f"no transcript for room {room}")
+
+        transcript = _trim_transcript(transcript)
+        model = (req.model if req else None) or get_settings().stt.summary_model
+        try:
+            summary = await asyncio.to_thread(_ollama_chat, model, transcript)
+        except Exception as exc:
+            logger.exception("summary generation failed room=%s", room)
+            raise HTTPException(status_code=502, detail=f"summary generation failed: {exc}") from exc
+
+        result = {
+            "room": room,
+            "model": model,
+            "generated_at_ms": int(time.time() * 1000),
+            "transcript_entries": entries,
+            "summary": summary,
+        }
+        client = _redis()
+        try:
+            await client.set(
+                f"rtc-summary-{room}",
+                json.dumps(result, ensure_ascii=False),
+                ex=get_settings().stt.summary_ttl_sec,
+            )
+        finally:
+            await client.aclose()
+        return result
+    finally:
+        client = _redis()
+        try:
+            await client.delete(lock_key)
+        finally:
+            await client.aclose()
 
 
 @router.get("/v1/summary/{room}")

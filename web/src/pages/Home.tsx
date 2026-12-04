@@ -16,8 +16,10 @@ import {
 import {
   cancelScheduledRoom,
   createRoom,
+  getHostToken,
   joinRoom,
   listRooms,
+  saveHostToken,
   scheduleRoom,
   updateScheduledRoom,
 } from '../api/client'
@@ -184,16 +186,17 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
     setBusy(true)
     try {
       const saved = persistProfile()
-      onJoin(
-        await createRoom({
-          name: meetingName.trim(),
-          creator_id: saved.id,
-          creator_name: saved.name,
-          password: meetingPassword,
-          max_participants: maxParticipants,
-          allow_join_before_host: allowJoinBeforeHost,
-        }),
-      )
+      const info = await createRoom({
+        name: meetingName.trim(),
+        creator_id: saved.id,
+        creator_name: saved.name,
+        password: meetingPassword,
+        max_participants: maxParticipants,
+        allow_join_before_host: allowJoinBeforeHost,
+      })
+      // 本地保存主持凭证，之后同一浏览器重新入会仍可恢复主持人身份。
+      saveHostToken(info.room_num, info.host_token)
+      onJoin(info)
     } catch (err) {
       message.error(err instanceof Error ? err.message : String(err))
     } finally {
@@ -220,6 +223,7 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
           user_id: identity,
           user_name: saved.name,
           password: joinPassword,
+          host_token: getHostToken(joinRoomNum.trim()),
         }),
       )
     } catch (err) {
@@ -251,7 +255,7 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
     setBusy(true)
     try {
       const saved = persistProfile()
-      await scheduleRoom({
+      const info = await scheduleRoom({
         name: scheduleName.trim(),
         creator_id: saved.id,
         creator_name: saved.name,
@@ -261,6 +265,7 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
         max_participants: maxParticipants,
         allow_join_before_host: allowJoinBeforeHost,
       })
+      saveHostToken(info.room_num, info.host_token)
       message.success('已预定会议')
       setScheduleName('')
       setSchedulePassword('')

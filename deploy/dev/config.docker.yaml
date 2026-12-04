@@ -1,0 +1,73 @@
+# Docker Compose 专用配置：服务名代替本机 localhost。
+# 密钥全部留空，由 compose 的环境变量（MEETING_*）注入。
+database:
+  url: "postgresql+asyncpg://meeting@postgres:5432/meeting"
+  url_sync: "postgresql+psycopg2://meeting@postgres:5432/meeting"
+  pool_size: 10
+  max_overflow: 5
+
+redis:
+  url: "redis://redis:6379/0"
+
+livekit:
+  api_key: "devkey"
+  api_secret: ""
+  token_ttl_seconds: 3600
+  nodes:
+    - name: "sfu1"
+      api_url: "http://livekit:7880"
+      ws_url: "ws://livekit:7880"
+      public_ws_url: ""
+      metrics_url: "http://livekit:6789/metrics"
+      capacity:
+        rooms: 200
+        participants: 1000
+        publishers: 500
+        tx_mbps: 2000
+        rx_mbps: 2000
+
+stt:
+  engine: "funasr"
+  device: "cpu"
+  model_dir: "/models"
+  ollama_url: "http://ollama:11434"
+  summary_model: "qwen2.5:3b"
+  worker_url: "http://stt-worker:18090"
+  worker_host: "0.0.0.0"
+  worker_port: 18090
+  worker_token: ""
+  agent_identity: "stt-agent"
+  language: "zh"
+  punctuation: "ct-punc"
+  include_screen_audio: true
+  funasr_model: "paraformer-zh-streaming"
+  sherpa_model_dir: ""
+  sample_rate: 16000
+  chunk_ms: 600
+  silence_ms: 600
+  rms_threshold: 0.008
+  transcript_ttl_sec: 604800
+  summary_ttl_sec: 2592000
+  summary_auto_idle_sec: 600
+  summary_max_chars: 12000
+
+room:
+  num_digits: 6
+  empty_timeout: 300
+  max_participants: 0
+  sfu_strategy: "concentrated"
+  metrics_interval_sec: 10
+  auto_transfer_host: true
+  allow_join_before_host: true
+
+storage:
+  path: "./local_storage"
+
+security:
+  jwt_secret: ""
+  jwt_ttl_seconds: 86400
+  session_ttl_seconds: 43200
+  host_token_ttl_seconds: 2592000
+
+timezone: "Asia/Shanghai"
+env: "prod"

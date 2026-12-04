@@ -20,9 +20,11 @@
 
 ## P4. 鉴权
 
-- 受保护端点使用 `require_caps(...)`；Bearer JWT。
-- 主持人/成员操作在 service 层做权威校验（创建者 ID / attributes isHost）。
-- webhook 端点按来源密钥验签，不走 JWT。
+- 会控/成员/字幕/纪要端点使用 `require_room_session` + `room_actor`：Bearer 房间会话 token，房间号必须与路径/请求体一致，用户 ID 取 token subject。
+- 预约修改/取消使用 `require_host_token`：只接受 `kind=host` 的 token。
+- SFU 管理面使用 `require_admin`：`role=admin` 的 JWT；webhook 按来源密钥验签，不走 JWT。
+- STT worker 控制面在配置 `stt.worker_token` 后校验 `X-Worker-Token`，`/health` 保持开放。
+- 主持人/成员操作在 service 层做权威校验（DB `creator_id` + token subject）。
 
 ## P5. 字段与校验
 

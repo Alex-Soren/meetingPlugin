@@ -27,17 +27,66 @@ export interface HealthInfo {
   version: string
 }
 
-function jsonPost(body: unknown): RequestInit {
-  return {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+const HOST_TOKEN_KEY = 'meetingPlugin.hostTokens'
+let roomToken = ''
+
+export function setRoomToken(token: string): void {
+  roomToken = token
+}
+
+export function clearRoomToken(): void {
+  roomToken = ''
+}
+
+export function saveHostToken(roomNum: string, token: string): void {
+  if (!roomNum || !token) return
+  try {
+    const raw = JSON.parse(localStorage.getItem(HOST_TOKEN_KEY) || '{}') as Record<string, string>
+    raw[roomNum] = token
+    localStorage.setItem(HOST_TOKEN_KEY, JSON.stringify(raw))
+  } catch {
+    // 隐私模式下仅本次页面可用
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await fetch(path, init)
-  const body = (await resp.json()) as Envelope<T>
+export function getHostToken(roomNum: string): string {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HOST_TOKEN_KEY) || '{}') as Record<string, string>
+    return raw[roomNum] || ''
+  } catch {
+    return ''
+  }
+}
+
+function withAuth(init: RequestInit, token = roomToken): RequestInit {
+  const headers = { ...(init.headers as Record<string, string> | undefined) }
+  // 已显式设置的 Authorization（如 host token）优先，避免被默认会话 token 覆盖。
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`
+  }
+  return { ...init, headers }
+}
+
+function jsonPost(body: unknown, token = roomToken): RequestInit {
+  return withAuth(
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    token,
+  )
+}
+
+async function request<T>(path: string, init?: RequestInit, token = roomToken): Promise<T> {
+  const resp = await fetch(path, withAuth(init || {}, token))
+  const text = await resp.text()
+  let body: Envelope<T>
+  try {
+    body = JSON.parse(text) as Envelope<T>
+  } catch {
+    throw new Error(`服务返回非 JSON 响应（HTTP ${resp.status}）`)
+  }
   if (!resp.ok || !body.success || body.data == null) {
     throw new Error(body.msg || `request failed: ${resp.status}`)
   }
@@ -62,11 +111,16 @@ export async function createRoom(params: Partial<CreateRoomParams>): Promise<Joi
     allow_join_before_host: true,
     ...params,
   }
-  return request<JoinInfo>('/mcs-api/room/fastRoom', jsonPost(payload))
+  return request<JoinInfo>('/mcs-api/room/fastRoom', jsonPost(payload, ''), '')
 }
 
 export async function joinRoom(params: JoinRoomParams): Promise<JoinInfo> {
-  return request<JoinInfo>('/mcs-api/room/joinRoom', jsonPost(params))
+  // 创建者/预约人把 host token 放在请求体里换主持人身份；普通成员留空即可。
+  const payload: JoinRoomParams = {
+    ...params,
+    host_token: params.host_token || getHostToken(params.room_num),
+  }
+  return request<JoinInfo>('/mcs-api/room/joinRoom', jsonPost(payload, ''), '')
 }
 
 export async function closeRoom(roomNum: string, userId: string): Promise<void> {
@@ -89,6 +143,14 @@ export async function transferHost(
     '/mcs-api/room/transferHost',
     jsonPost({ room_num: roomNum, user_id: userId, target_id: targetId }),
   )
+}
+
+export async function refreshHostToken(roomNum: string): Promise<string> {
+  const data = await request<{ host_token: string }>(
+    `/mcs-api/room/refreshHostToken?room_num=${encodeURIComponent(roomNum)}`,
+    { method: 'POST' },
+  )
+  return data.host_token
 }
 
 export async function muteAll(roomNum: string, userId: string): Promise<void> {
@@ -172,18 +234,23 @@ export async function scheduleRoom(
     ...rest,
     scheduled_start,
   }
-  return request<RoomInfo>('/mcs-api/room/scheduleRoom', jsonPost(payload))
+  return request<RoomInfo>('/mcs-api/room/scheduleRoom', jsonPost(payload, ''), '')
 }
 
 export async function updateScheduledRoom(
   params: Partial<UpdateScheduleParams> & { room_num: string; user_id: string },
 ): Promise<RoomInfo> {
-  return request<RoomInfo>('/mcs-api/room/updateScheduledRoom', jsonPost(params))
+  // 预约修改只用 host token，不接受普通房间会话 token 冒充创建者。
+  return request<RoomInfo>(
+    '/mcs-api/room/updateScheduledRoom',
+    jsonPost(params, getHostToken(params.room_num)),
+  )
 }
 
 export async function listRooms(userId = '', includeEnded = false): Promise<RoomInfo[]> {
   const query = new URLSearchParams({ user_id: userId, include_ended: String(includeEnded) })
-  return request<RoomInfo[]>(`/mcs-api/room/rooms?${query.toString()}`)
+  // 首页列表是公开发现接口，不携带会议内会话 token。
+  return request<RoomInfo[]>(`/mcs-api/room/rooms?${query.toString()}`, undefined, '')
 }
 
 export async function updateRoomAttributes(
@@ -195,6 +262,6 @@ export async function updateRoomAttributes(
 export async function cancelScheduledRoom(roomNum: string, userId: string): Promise<void> {
   await request<Record<string, boolean>>(
     '/mcs-api/room/cancelScheduledRoom',
-    jsonPost({ room_num: roomNum, user_id: userId }),
+    jsonPost({ room_num: roomNum, user_id: userId }, getHostToken(roomNum)),
   )
 }

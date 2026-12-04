@@ -13,15 +13,20 @@ data:
     livekit:
       api_key: devkey
       api_secret: ""
+      token_ttl_seconds: 3600
       nodes:
         - name: livekit-0
           api_url: http://livekit-0.livekit-headless:7880
           ws_url: ws://livekit-0.livekit-headless:7880
+          # 浏览器统一走 Ingress；不带 /rtc，livekit-client 会自行追加
+          # 未配 TLS 时用 ws://；生产启用 Ingress TLS 后改成 wss://
+          public_ws_url: ws://meeting.local
           metrics_url: http://livekit-0.livekit-headless:6789/metrics
           capacity: {rooms: 200, participants: 1000, publishers: 500, tx_mbps: 2000, rx_mbps: 2000}
         - name: livekit-1
           api_url: http://livekit-1.livekit-headless:7880
           ws_url: ws://livekit-1.livekit-headless:7880
+          public_ws_url: ws://meeting.local
           metrics_url: http://livekit-1.livekit-headless:6789/metrics
           capacity: {rooms: 200, participants: 1000, publishers: 500, tx_mbps: 2000, rx_mbps: 2000}
     room:
@@ -33,12 +38,17 @@ data:
       allow_join_before_host: true
     stt:
       engine: funasr
-      device: cuda:0
+      # 默认镜像 Dockerfile.stt 是 CPU 版；GPU 部署需换 CUDA 镜像后再改 cuda:0
+      device: cpu
       worker_url: http://stt-worker:18090
+      worker_host: 0.0.0.0
+      worker_token: ""
       ollama_url: http://ollama:11434
       summary_model: qwen2.5:3b
     security:
       jwt_secret: ""
+      session_ttl_seconds: 43200
+      host_token_ttl_seconds: 2592000
     timezone: Asia/Shanghai
     env: prod
 ---
@@ -101,6 +111,11 @@ spec:
                 secretKeyRef:
                   name: meeting-secret
                   key: jwt-secret
+            - name: MEETING_STT_WORKER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: meeting-secret
+                  key: stt-worker-token
           volumeMounts:
             - name: config
               mountPath: /app/config.yaml

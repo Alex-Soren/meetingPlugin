@@ -34,17 +34,26 @@ export function isValidProfileId(value: string): boolean {
 }
 
 export function loadProfile(): LocalProfile {
+  let name = ''
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Partial<LocalProfile>
     if (raw && typeof raw === 'object') {
-      const id = typeof raw.id === 'string' && isValidProfileId(raw.id) ? raw.id : generateId()
-      const name = typeof raw.name === 'string' ? raw.name.slice(0, 20) : ''
-      return { id, name }
+      if (typeof raw.name === 'string') name = raw.name.slice(0, 20)
+      if (typeof raw.id === 'string' && isValidProfileId(raw.id)) {
+        return { id: raw.id.trim(), name }
+      }
     }
   } catch {
     // 存储损坏时生成新身份
   }
-  return { id: generateId(), name: '' }
+  // 首次运行必须落盘，否则每次刷新都会换一个 ID，主持凭证也会失效。
+  const fresh: LocalProfile = { id: generateId(), name }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh))
+  } catch {
+    // 隐私模式下仅本次页面生效
+  }
+  return fresh
 }
 
 export function saveProfile(profile: LocalProfile): LocalProfile {

@@ -40,9 +40,13 @@ async def _worker_request(
     timeout: float = 15.0,
 ) -> dict[str, Any]:
     base = get_settings().stt.worker_url.rstrip("/")
+    headers: dict[str, str] = {}
+    worker_token = get_settings().stt.worker_token
+    if worker_token:
+        headers["X-Worker-Token"] = worker_token
     try:
         async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
-            response = await client.request(method, f"{base}{path}", json=payload)
+            response = await client.request(method, f"{base}{path}", json=payload, headers=headers)
             if response.status_code == 404:
                 raise NotFoundError("stt worker: not found")
             response.raise_for_status()

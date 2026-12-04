@@ -8,7 +8,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from meeting.core.errors import ForbiddenError
+from meeting.core import security
+from meeting.core.errors import ConflictError, ForbiddenError
 from meeting.db.models import Meeting
 from meeting.schemas.room import (
     CancelScheduleParams,
@@ -22,6 +23,7 @@ from meeting.schemas.room import (
     RenameParticipantParams,
     ScheduleRoomParams,
     UpdateRoomAttributesParams,
+    UpdateScheduleParams,
 )
 from meeting.services import livekit as livekit_service
 from meeting.services import room as room_service
@@ -118,8 +120,15 @@ async def test_create_and_join(session: AsyncSession, fake_livekit: dict[str, li
     )
     assert member.is_host is False
     assert member.user_name == "李四"
-    host = await room_service.join_room(session, JoinRoomParams(room_num=info.room_num, user_id="alice"))
+    assert member.session_token.count(".") == 2
+    with pytest.raises(ForbiddenError):
+        await room_service.join_room(session, JoinRoomParams(room_num=info.room_num, user_id="alice"))
+    host = await room_service.join_room(
+        session,
+        JoinRoomParams(room_num=info.room_num, user_id="alice", host_token=info.host_token),
+    )
     assert host.is_host is True
+    assert host.host_token == ""
     assert fake_livekit["created"] == [info.room_num]
 
     room = await room_service.get_room(session, info.room_num)
@@ -208,7 +217,10 @@ async def test_schedule_and_join_creates_room(session: AsyncSession, fake_liveki
     assert info.sfu_id == ""
     assert fake_livekit["created"] == []
 
-    joined = await room_service.join_room(session, JoinRoomParams(room_num=info.room_num, user_id="alice"))
+    joined = await room_service.join_room(
+        session,
+        JoinRoomParams(room_num=info.room_num, user_id="alice", host_token=info.host_token),
+    )
     assert joined.is_host is True
     assert fake_livekit["created"] == [info.room_num]
 
@@ -216,6 +228,45 @@ async def test_schedule_and_join_creates_room(session: AsyncSession, fake_liveki
     assert row is not None
     assert row.status == 1
     assert row.sfu_id == "sfu-test"
+
+
+async def test_refresh_host_token_for_current_host(session: AsyncSession) -> None:
+    info = await room_service.create_room(session, CreateRoomParams(creator_id="alice"))
+    token = await room_service.refresh_host_token(session, info.room_num, "alice")
+    claims = security.decode_room_token(token, purpose="host")
+    assert claims["sub"] == "alice"
+    assert claims["room"] == info.room_num
+    assert claims["host"] is True
+    with pytest.raises(ForbiddenError):
+        await room_service.refresh_host_token(session, info.room_num, "bob")
+
+
+async def test_update_scheduled_room_can_clear_end(session: AsyncSession) -> None:
+    start = datetime.now(UTC) + timedelta(hours=1)
+    end = start + timedelta(hours=1)
+    info = await room_service.schedule_room(
+        session,
+        ScheduleRoomParams(creator_id="alice", scheduled_start=start, scheduled_end=end),
+    )
+    updated = await room_service.update_scheduled_room(
+        session,
+        UpdateScheduleParams(
+            room_num=info.room_num,
+            user_id="alice",
+            scheduled_end=None,
+        ),
+    )
+    assert updated.scheduled_end is None
+
+    with pytest.raises(ConflictError):
+        await room_service.update_scheduled_room(
+            session,
+            UpdateScheduleParams(
+                room_num=info.room_num,
+                user_id="alice",
+                scheduled_end=start - timedelta(minutes=1),
+            ),
+        )
 
 
 async def test_scheduled_join_before_host_guard(session: AsyncSession, fake_livekit: dict[str, list[Any]]) -> None:

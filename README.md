@@ -19,7 +19,13 @@
 ```bash
 # 1) 本地依赖组件（PostgreSQL / Redis / LiveKit / Ollama）
 cp deploy/dev/.env.dev.example deploy/dev/.env.dev
+# 按需修改 LIVEKIT_API_SECRET（必须与 deploy/livekit.yaml 的 keys 一致）、
+# MEETING_JWT_SECRET、STT_WORKER_TOKEN、MEETING_PUBLIC_WS_URL
 docker compose --env-file deploy/dev/.env.dev -f deploy/local/docker-compose.local.yml up -d
+
+# 可选：整栈容器化（MCS 自动跑迁移，Web 内置 nginx，STT 需额外 ai profile）
+# docker compose --env-file deploy/dev/.env.dev -f deploy/local/docker-compose.local.yml \
+#   --profile app --profile ai up -d --build
 
 # 2) Python 环境（conda py313 + Poetry in-project venv）
 conda create -n py313 python=3.13 -y
@@ -105,7 +111,7 @@ poetry run pytest
 poetry run ruff check .
 poetry run mypy meeting
 poetry run meeting config-check
-poetry run meeting create-user alice your-password host   # JWT 鉴权账号
+poetry run meeting create-user alice your-{{password}} host   # JWT 鉴权账号（把 your-{{password}} 换成真实口令）
 poetry run meeting export-openapi          # 导出 contracts/openapi.yaml
 ```
 

@@ -47,6 +47,7 @@ class TrackSession:
         self._sentence_start_ms = 0
         self._segment_id = uuid.uuid4().hex
         self._last_published = ""
+        self._finalized = False
 
     async def run(self, track: rtc.Track) -> None:
         logger.info("track session start identity=%s track=%s", self.participant_identity, self.track_sid)
@@ -61,8 +62,10 @@ class TrackSession:
                 frame = event.frame
                 pcm = np.frombuffer(frame.data, dtype=np.int16).copy()
                 await self._on_pcm(pcm)
-            await self._drain_and_finalize()
+            await self._finalize_safely()
         except asyncio.CancelledError:
+            # 停字幕/关会时任务会被取消；先把缓冲和最后一句刷出去，再让取消继续传播。
+            await self._finalize_safely()
             raise
         except Exception:
             logger.exception(
@@ -111,7 +114,19 @@ class TrackSession:
             await self._feed(chunk)
 
     async def _drain_and_finalize(self) -> None:
-        await self._finalize_sentence()
+        await self._finalize_safely()
+
+    async def _finalize_safely(self) -> None:
+        """幂等收尾：正常断流、取消、异常都只刷一次缓冲。"""
+        if self._finalized:
+            return
+        self._finalized = True
+        try:
+            await self._finalize_sentence()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("finalize sentence failed track=%s", self.track_sid)
 
     async def _finalize_sentence(self) -> None:
         await self._drain_buffer()
@@ -232,6 +247,9 @@ class SubtitleAgent:
             punctuation=self.punctuation,
         )
         self._tasks[track.sid] = asyncio.create_task(session.run(track), name=f"track-{track.sid}")
+        self._tasks[track.sid].add_done_callback(
+            lambda task: self._tasks.pop(track.sid, None) if self._tasks.get(track.sid) is task else None
+        )
 
     async def run(self) -> None:
         from .sink import build_sink
@@ -263,10 +281,12 @@ class SubtitleAgent:
             await self._shutdown()
 
     async def _shutdown(self) -> None:
-        for task in self._tasks.values():
-            task.cancel()
-        if self._tasks:
-            await asyncio.gather(*self._tasks.values(), return_exceptions=True)
+        tasks = list(self._tasks.values())
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
         self._tasks.clear()
         if self.room.isconnected():
             await self.room.disconnect()

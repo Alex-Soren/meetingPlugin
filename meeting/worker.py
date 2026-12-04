@@ -11,7 +11,8 @@ import asyncio
 import logging
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from meeting.config import get_settings
 from meeting.stt.control import router as control_router
@@ -21,6 +22,19 @@ from meeting.stt.summary import start_idle_worker
 
 def create_worker_app() -> FastAPI:
     app = FastAPI(title="meetingPlugin STT worker", version="0.1.0")
+    worker_token = get_settings().stt.worker_token
+
+    @app.middleware("http")
+    async def verify_worker_token(request: Request, call_next):  # type: ignore[no-untyped-def]
+        # 只保护控制/纪要接口；/health 留给探针。
+        if worker_token and request.url.path.startswith("/v1/"):
+            if request.headers.get("X-Worker-Token") != worker_token:
+                return JSONResponse(
+                    status_code=401,
+                    content={"code": 401, "success": False, "msg": "invalid worker token", "data": None},
+                )
+        return await call_next(request)
+
     app.include_router(control_router)
     app.include_router(summary_router)
     return app

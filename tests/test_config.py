@@ -15,7 +15,10 @@ def test_defaults_when_missing(tmp_path: Path, monkeypatch) -> None:
 
 def test_reads_yaml(tmp_path: Path) -> None:
     cfg = tmp_path / "config.yaml"
-    cfg.write_text("env: test\ntimezone: UTC\n", encoding="utf-8")
+    cfg.write_text(
+        "env: test\ntimezone: UTC\nsecurity:\n  jwt_secret: test-secret\n",
+        encoding="utf-8",
+    )
     settings = load_settings(cfg)
     assert settings.env == "test"
     assert settings.timezone == "UTC"

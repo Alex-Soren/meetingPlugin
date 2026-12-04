@@ -117,12 +117,21 @@ paths:
       - 房间
       summary: 结束会议
       operationId: close_room_mcs_api_room_closeRoom_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CloseRoomParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -175,6 +184,14 @@ paths:
         schema:
           type: string
           title: Room Num
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -188,18 +205,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/refreshHostToken:
+    post:
+      tags:
+      - 房间
+      summary: 换发主持人凭证
+      description: 主持权转交后，新主持人可用当前会话 token 换发长期 host token。
+      operationId: refresh_host_token_mcs_api_room_refreshHostToken_post
+      parameters:
+      - name: room_num
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Room Num
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_HostTokenResult_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /mcs-api/room/transferHost:
     post:
       tags:
       - 房间
       summary: 移交主持人
       operationId: transfer_host_mcs_api_room_transferHost_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/HostTransferParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -219,12 +280,21 @@ paths:
       - 房间
       summary: 全体静音
       operationId: mute_all_mcs_api_room_muteAll_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/MuteAllParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -244,12 +314,21 @@ paths:
       - 房间
       summary: 移除成员
       operationId: remove_participant_mcs_api_room_removeParticipant_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RemoveParticipantParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -328,12 +407,21 @@ paths:
       - 房间
       summary: 取消预约
       operationId: cancel_scheduled_room_mcs_api_room_cancelScheduledRoom_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CancelScheduleParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -353,12 +441,21 @@ paths:
       - 房间
       summary: 修改预约
       operationId: update_scheduled_room_mcs_api_room_updateScheduledRoom_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateScheduleParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -378,12 +475,21 @@ paths:
       - 房间
       summary: 静音成员
       operationId: mute_participant_mcs_api_room_muteParticipant_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/MuteParticipantParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -403,12 +509,21 @@ paths:
       - 房间
       summary: 修改成员名称
       operationId: rename_participant_mcs_api_room_renameParticipant_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RenameParticipantParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -428,12 +543,21 @@ paths:
       - 房间
       summary: 更新会控权限
       operationId: update_room_attributes_mcs_api_room_updateRoomAttributes_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateRoomAttributesParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -453,12 +577,21 @@ paths:
       - SFU
       summary: 注册 SFU 节点
       operationId: register_node_mcs_api_sfu_register_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RegisterNodeParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -478,12 +611,21 @@ paths:
       - SFU
       summary: SFU 心跳
       operationId: heartbeat_mcs_api_sfu_heartbeat_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/SFUStatus'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -503,6 +645,15 @@ paths:
       - SFU
       summary: 查询 SFU 节点
       operationId: list_nodes_mcs_api_sfu_nodes_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -510,6 +661,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeetingResponse_list_SFUStatus__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /mcs-api/sfu/drain:
     post:
       tags:
@@ -517,12 +674,21 @@ paths:
       summary: 设置节点排空
       description: 标记节点 drain：不再接新房间；既有房间不受影响。
       operationId: drain_node_mcs_api_sfu_drain_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/DrainParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -556,12 +722,21 @@ paths:
       - 字幕
       summary: 设置字幕开关
       operationId: set_subtitle_mcs_api_room_setSubtitle_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/SubtitleParams'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -588,6 +763,14 @@ paths:
         schema:
           type: string
           title: Room Num
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       requestBody:
         required: true
         content:
@@ -619,13 +802,14 @@ paths:
         schema:
           type: string
           title: Room Num
-      - name: user_id
-        in: query
+      - name: authorization
+        in: header
         required: false
         schema:
-          type: string
-          default: ''
-          title: User Id
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
       responses:
         '200':
           description: Successful Response
@@ -645,9 +829,15 @@ components:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
       type: object
       required:
@@ -658,9 +848,15 @@ components:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
       type: object
       required:
@@ -671,22 +867,29 @@ components:
       properties:
         name:
           type: string
+          maxLength: 128
           title: Name
           default: ''
         password:
           type: string
+          maxLength: 64
           title: Password
           default: ''
         max_participants:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Max Participants
           default: 0
         creator_id:
           type: string
+          maxLength: 64
+          pattern: ^[A-Za-z0-9_-]*$
           title: Creator Id
           default: ''
         creator_name:
           type: string
+          maxLength: 128
           title: Creator Name
           default: ''
         scheduled_start:
@@ -745,16 +948,35 @@ components:
           title: Server Time
       type: object
       title: HeartbeatAck
+    HostTokenResult:
+      properties:
+        host_token:
+          type: string
+          title: Host Token
+      type: object
+      required:
+      - host_token
+      title: HostTokenResult
+      description: 会话内换发 host token（主持权转交后新主持人可保存用于重入会）。
     HostTransferParams:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
         target_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: Target Id
       type: object
       required:
@@ -803,6 +1025,14 @@ components:
             format: date-time
           - type: 'null'
           title: Actual Start
+        session_token:
+          type: string
+          title: Session Token
+          default: ''
+        host_token:
+          type: string
+          title: Host Token
+          default: ''
       type: object
       required:
       - room_num
@@ -817,17 +1047,30 @@ components:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
         user_name:
           type: string
+          maxLength: 128
           title: User Name
           default: ''
         password:
           type: string
+          maxLength: 64
           title: Password
+          default: ''
+        host_token:
+          type: string
+          maxLength: 4096
+          title: Host Token
           default: ''
       type: object
       required:
@@ -854,6 +1097,26 @@ components:
           - type: 'null'
       type: object
       title: MeetingResponse[HeartbeatAck]
+    MeetingResponse_HostTokenResult_:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - $ref: '#/components/schemas/HostTokenResult'
+          - type: 'null'
+      type: object
+      title: MeetingResponse[HostTokenResult]
     MeetingResponse_JoinInfo_:
       properties:
         code:
@@ -1050,9 +1313,15 @@ components:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
       type: object
       required:
@@ -1063,12 +1332,21 @@ components:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
         target_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: Target Id
       type: object
       required:
@@ -1127,12 +1405,21 @@ components:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
         target_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: Target Id
       type: object
       required:
@@ -1144,15 +1431,26 @@ components:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
         target_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: Target Id
         name:
           type: string
+          maxLength: 128
+          minLength: 1
           title: Name
       type: object
       required:
@@ -1185,10 +1483,14 @@ components:
           default: false
         auto_mic_max:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Auto Mic Max
           default: 0
         auto_camera_max:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Auto Camera Max
           default: 0
       type: object
@@ -1259,6 +1561,10 @@ components:
             format: date-time
           - type: 'null'
           title: Created At
+        host_token:
+          type: string
+          title: Host Token
+          default: ''
       type: object
       required:
       - room_num
@@ -1385,18 +1691,23 @@ components:
       properties:
         name:
           type: string
+          maxLength: 128
           title: Name
           default: ''
         password:
           type: string
+          maxLength: 64
           title: Password
           default: ''
         creator_id:
           type: string
+          maxLength: 64
+          pattern: ^[A-Za-z0-9_-]*$
           title: Creator Id
           default: ''
         creator_name:
           type: string
+          maxLength: 128
           title: Creator Name
           default: ''
         scheduled_start:
@@ -1411,6 +1722,8 @@ components:
           title: Scheduled End
         max_participants:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Max Participants
           default: 0
         allow_join_before_host:
@@ -1509,9 +1822,15 @@ components:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
         allow_mem_rename:
           anyOf:
@@ -1543,13 +1862,20 @@ components:
       properties:
         room_num:
           type: string
+          maxLength: 32
+          minLength: 4
+          pattern: ^[0-9]{4,32}$
           title: Room Num
         user_id:
           type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]*$
           title: User Id
         name:
           anyOf:
           - type: string
+            maxLength: 128
           - type: 'null'
           title: Name
         scheduled_start:

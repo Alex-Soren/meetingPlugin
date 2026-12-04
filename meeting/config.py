@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -44,6 +45,9 @@ class LiveKitNode(BaseModel):
     name: str
     api_url: str
     ws_url: str
+    # 浏览器/客户端实际连接的地址；留空时回退 ws_url（本机开发）。
+    # 必须是 wss://host 形式，不带 /rtc，livekit-client 会自行追加。
+    public_ws_url: str = ""
     metrics_url: str
     capacity: NodeCapacity = Field(default_factory=NodeCapacity)
 
@@ -51,6 +55,8 @@ class LiveKitNode(BaseModel):
 class LiveKitConfig(BaseModel):
     api_key: str = ""
     api_secret: str = ""
+    # LiveKit token 只用于建立/恢复连接；会议权限由 MCS room session 判定
+    token_ttl_seconds: int = 3600
     nodes: list[LiveKitNode] = Field(default_factory=list)
 
 
@@ -63,8 +69,10 @@ class STTConfig(BaseModel):
     summary_model: str = "qwen2.5:3b"
     # worker 控制面（MCS 调 worker，worker 对外提供 /v1/jobs 与 /v1/summary）
     worker_url: str = "http://127.0.0.1:18090"
-    worker_host: str = "0.0.0.0"
+    worker_host: str = "127.0.0.1"
     worker_port: int = 18090
+    # 非空时 worker 校验 X-Worker-Token；跨机部署必须设置
+    worker_token: str = ""
     agent_identity: str = "stt-agent"
     language: str = "zh"
     punctuation: str = "ct-punc"
@@ -96,8 +104,13 @@ class StorageConfig(BaseModel):
 
 
 class SecurityConfig(BaseModel):
-    jwt_secret: str = "dev-only-jwt-secret-change-in-production-0123456789"
+    # 生产/多实例必须配置；dev 留空时启动期生成随机密钥
+    jwt_secret: str = ""
     jwt_ttl_seconds: int = 86400
+    # 入会后调用会控/成员/纪要接口的会话 token
+    session_ttl_seconds: int = 12 * 3600
+    # 创建/预约时发给创建者的 host token，用于以主持人身份入会/修改预约
+    host_token_ttl_seconds: int = 30 * 24 * 3600
 
 
 class Settings(BaseModel):
@@ -138,10 +151,37 @@ def _apply_env(data: dict[str, Any]) -> None:
         put("livekit", "api_secret", value)
     if value := os.environ.get("MEETING_JWT_SECRET"):
         put("security", "jwt_secret", value)
+    if value := os.environ.get("MEETING_STT_WORKER_TOKEN"):
+        put("stt", "worker_token", value)
+    if value := os.environ.get("MEETING_LIVEKIT_PUBLIC_WS_URL"):
+        # 容器/网关部署时统一覆盖所有节点的浏览器连接地址（wss://域名，不带 /rtc）。
+        block = data.get("livekit")
+        if isinstance(block, dict):
+            nodes = block.get("nodes")
+            if isinstance(nodes, list):
+                for node in nodes:
+                    if isinstance(node, dict):
+                        node["public_ws_url"] = value
+
+
+def _dev_jwt_secret() -> str:
+    """开发环境持久化随机密钥，避免每次重启让已保存的 host token 全部失效。"""
+    path = Path(os.environ.get("MEETING_DEV_SECRET_FILE", ".meeting-dev-jwt-secret"))
+    try:
+        if path.exists():
+            value = path.read_text(encoding="utf-8").strip()
+            if value:
+                return value
+        value = secrets.token_urlsafe(32)
+        path.write_text(value, encoding="utf-8")
+        return value
+    except OSError:
+        # 只读目录等场景退回临时密钥：本次进程可用，重启失效。
+        return secrets.token_urlsafe(32)
 
 
 def load_settings(path: str | Path | None = None) -> Settings:
-    """读取并校验配置；文件缺失时使用安全默认值（便于单元测试）。"""
+    """读取并校验配置；开发环境允许缺省，生产必须提供密钥。"""
     config_path = Path(path) if path is not None else _config_path()
     data: dict[str, Any] = {}
     if config_path.exists():
@@ -149,7 +189,15 @@ def load_settings(path: str | Path | None = None) -> Settings:
         if isinstance(raw, dict):
             data = raw
     _apply_env(data)
-    return Settings.model_validate(data)
+    settings = Settings.model_validate(data)
+    if not settings.security.jwt_secret:
+        if settings.env == "dev":
+            settings.security.jwt_secret = _dev_jwt_secret()
+        else:
+            raise RuntimeError("security.jwt_secret is required outside dev (MEETING_JWT_SECRET)")
+    if settings.env != "dev" and not settings.livekit.api_secret:
+        raise RuntimeError("livekit.api_secret is required outside dev (MEETING_LIVEKIT_API_SECRET)")
+    return settings
 
 
 @lru_cache(maxsize=1)

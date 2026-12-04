@@ -12,9 +12,9 @@
 |---|---|---|---|
 | M1 | 健康检查可用 | `curl -s localhost:18000/health` | 200，`status=ok,service=mcs` |
 | M2 | OpenAPI 含契约 | `curl -s localhost:18000/openapi.json` | 含 `/health`、`/mcs-api/room/fastRoom`、`/mcs-api/room/setSubtitle`、`/mcs-api/sfu/heartbeat` |
-| M3 | 未实现端点统一 501 | `curl -s -X POST localhost:18000/mcs-api/room/fastRoom -H 'Content-Type: application/json' -d '{}'` | HTTP 501，body `{code:501,success:false,...}` |
-| M4 | 调度算法正确 | `poetry run pytest tests/test_scheduler.py` | balanced 取最闲、concentrated 取最满、全离线返回 None |
-| M5 | 入会 token 可签发 | `poetry run pytest tests/test_livekit_token.py` | 产出三段式 JWT |
+| M3 | 参数/业务错误统一结构 | 非法 `joinRoom` 请求 | HTTP 4xx，body `{code,success:false,msg,data:null}` |
+| M4 | 调度算法正确 | `poetry run pytest tests/test_scheduler.py` | balanced 取最闲、concentrated 取最满、容量不足返回 None |
+| M5 | 入会 token 可签发 | `poetry run pytest tests/test_livekit_token.py` | 产出三段式 JWT，无 `room_admin` |
 | M6 | 配置校验 | `poetry run meeting config-check` | 输出 `config ok` |
 | M7 | 初始迁移可执行 | `poetry run alembic -c meeting/db/alembic.ini upgrade head` | 建表 meeting/sfu_node/summary/user |
 | M8 | 质量门禁 | `ruff check . && mypy meeting && pytest` | 全部零错误/全绿 |
@@ -24,9 +24,10 @@
 | 编号 | 判据 | 验证 | 预期 |
 |---|---|---|---|
 | M9 | 建房落库并选点 | 调 `fastRoom` 后查库 | meeting 行含 room_num、status=1、非空 sfu_id |
-| M10 | 入会校验与 token | 正确/错误密码各一次 | 正确返回 JoinInfo；错误 4xx 统一响应 |
-| M11 | 结束会议 | 调 `closeRoom` | status=2、SFU 房间删除、运行时清理 |
+| M10 | 入会校验与 token | 正确/错误密码、创建者带/不带 host token 各一次 | 正确返回 JoinInfo；创建者缺 host token 403；错误密码 4xx |
+| M11 | 结束会议 | 带房间会话 token 调 `closeRoom` | status=2、SFU 房间删除、运行时清理；重复关会 `closed=false` |
 | M12 | webhook 验签 | 伪造签名 POST `/sfu/webhook` | 401，不落业务 |
+| M12b | 会控鉴权 | 无 token / 跨房间 token 调 `members`、`closeRoom` | 401 / 403；请求体 `user_id` 被 token subject 覆盖 |
 
 ## 阶段 4 判据（池调度）
 
@@ -39,7 +40,7 @@
 
 | 编号 | 判据 | 验证 | 预期 |
 |---|---|---|---|
-| M15 | 字幕开关鉴权 | 主持人/普通成员各一次 | 主持人成功写 metadata；成员 403 |
+| M15 | 字幕开关鉴权 | 主持人/普通成员各一次 | 主持人成功写 metadata；成员 403；无会话 token 401 |
 | M16 | 纪要生成/查询 | 会中说话后调 summary | 返回结构化纪要；可查询 |
 
 ## 未覆盖需人工
@@ -61,4 +62,11 @@
 - `closeRoom` 后台收尾：先 `DELETE /v1/jobs/{room}` 停字幕，再 `POST /v1/summary/{room}` 立即生成纪要；无转写 404 忽略。实测 `DELETE 200` + `summary 404 skip`。
 - 启动对账：`recover_running_rooms()` 按节点 `ListRooms` 校验 `status=1` 记录，SFU 房间不存在则置 `status=2`；节点不可达时跳过，避免误杀。单测覆盖。
 - 新增 `GET /room/members`：LiveKit 在线成员映射，过滤 `hidden` 与 `stt-*` Agent，返回昵称/ID/主持人/麦克风/摄像头/举手。
-- 单测 35/35 通过；OpenAPI/TS 重新生成。
+**2026-12-04 · 房间会话 Token 与会控鉴权**
+
+- `fastRoom`/`scheduleRoom` 返回 host token；创建者入会必须携带 host token，否则 403；普通成员不受影响。
+- 会控/成员/字幕/纪要端点改为 `Authorization: Bearer <session token>`，服务端以 token subject 覆盖请求体 `user_id`；跨房间 token 403。
+- SFU 注册/心跳/节点/排空改 admin JWT；STT worker `/v1/*` 支持 `X-Worker-Token`，`/health` 开放。
+- LiveKit token 去除 `room_admin`、默认 1h；`room.auto_create=false`；关会/取消/入会读改写加行锁。
+- 单测 46/46；新增 `tests/test_api_auth.py` 覆盖缺 token、跨房间、host token 类型、admin、worker token。
+- 待人工：双浏览器验证主持人建立/重新加入、预约修改/取消、关会后返回首页。

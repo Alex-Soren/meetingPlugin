@@ -5,8 +5,13 @@ metadata:
   namespace: meeting-plugin
   annotations:
     nginx.ingress.kubernetes.io/proxy-read-timeout: "86400"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "86400"
 spec:
   ingressClassName: nginx
+  # 生产请配置 TLS（wss 需要），并把 cert-manager 签发的 secret 填到这里。
+  # tls:
+  #   - hosts: [meeting.local]
+  #     secretName: meeting-tls
   rules:
     - host: meeting.local
       http:
@@ -18,6 +23,15 @@ spec:
                 name: mcs
                 port:
                   number: 8000
+          # LiveKit 信令；livekit-client 会在 base URL 后追加 /rtc。
+          # 媒体仍走 SFU 的 ICE-TCP/UDP，不经过 Ingress。
+          - path: /rtc
+            pathType: Prefix
+            backend:
+              service:
+                name: livekit
+                port:
+                  number: 7880
           - path: /
             pathType: Prefix
             backend:

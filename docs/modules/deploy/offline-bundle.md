@@ -55,7 +55,7 @@ dist/offline/meeting-plugin-<version>/
   - `meeting-plugin/stt:latest`
   - `meeting-plugin/web:latest`
 
-应用镜像必须在构建机上提前构建；脚本不会隐式构建，避免把不完整镜像带进离线包。
+应用镜像必须在构建机上提前构建；脚本不会隐式构建，避免把不完整镜像带进离线包。镜像架构必须与目标机一致（例如在 amd64 构建机打包、部署到 arm64 节点会无法启动）；需要多架构时请在构建机用 `docker buildx --platform` 分别构建并各打一份包。LiveKit 二进制包含官方全部平台，目标机脚本会按平台选择。
 
 ## 3. 目标机安装
 

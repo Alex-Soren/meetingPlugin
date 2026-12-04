@@ -20,10 +20,24 @@ def node_load(status: SFUStatus) -> float:
 
 
 def _fits(status: SFUStatus, expected_participants: int) -> bool:
+    """判断新房间是否还能落在该节点。
+
+    - 房间数必须还有空位；
+    - 预估人数 > 0 时按剩余成员容量装箱；预估为 0 表示未指定上限。
+    任何一项不满足都视为“不匹配”，不再回退到超卖节点。
+    """
     capacity = status.capacity
-    if capacity is None or capacity.participants <= 0:
+    if capacity is None:
         return True
-    return status.participants + expected_participants <= capacity.participants
+    if capacity.rooms > 0 and status.rooms + 1 > capacity.rooms:
+        return False
+    if (
+        expected_participants > 0
+        and capacity.participants > 0
+        and status.participants + expected_participants > capacity.participants
+    ):
+        return False
+    return True
 
 
 def select_node(
@@ -31,12 +45,13 @@ def select_node(
     strategy: str = "concentrated",
     expected_participants: int = 0,
 ) -> SFUStatus | None:
-    """从在线且未 drain 的节点里选一台；优先满足预估人数。"""
+    """从在线且未 drain 的节点里选一台；没有满足容量的节点时返回 None。"""
     online = [node for node in nodes if node.online and not node.draining]
     if not online:
         return None
-    fitting = [node for node in online if _fits(node, expected_participants)]
-    candidates = fitting or online
+    candidates = [node for node in online if _fits(node, expected_participants)]
+    if not candidates:
+        return None
     if strategy == "balanced":
         return min(candidates, key=node_load)
     return max(candidates, key=node_load)

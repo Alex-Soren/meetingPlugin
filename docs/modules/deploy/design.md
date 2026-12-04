@@ -14,8 +14,9 @@
 | redis | redis:7-alpine | 6379 | AOF + healthcheck |
 | livekit | livekit/livekit-server:v1.13.11 | 7880/tcp、7881/tcp、7882/udp | 官方镜像 |
 | ollama | ollama/ollama | 11434 | profile `ai`，可选 |
-| mcs | 自构建 | 18000（容器内 8000） | profile `app`，可选 |
-| web | 自构建 | 19000 | profile `app`，可选 |
+| mcs | 自构建 | 18000（容器内 8000） | profile `app`，启动前跑 Alembic |
+| web | 自构建（nginx） | 19000 | profile `app`，代理 `/mcs-api`、`/rtc` |
+| stt-worker | 自构建 `Dockerfile.stt` | 18090 | profile `ai`，worker token 鉴权 |
 
 ## 3. LiveKit 网络（关键）
 
@@ -26,17 +27,18 @@
 
 ## 4. 配置
 
-- 组件口令：`deploy/dev/.env.dev`（由 example 复制，不入库）。
-- 应用配置：根目录 `config.yaml`（由 example 复制，不入库）。
+- 组件口令：`deploy/dev/.env.dev`（由 example 复制，不入库）；compose 应用栈读取 `LIVEKIT_API_SECRET`、`MEETING_JWT_SECRET`、`STT_WORKER_TOKEN`、`MEETING_PUBLIC_WS_URL`。
+- 应用配置：本地进程用根目录 `config.yaml`；容器用 `deploy/dev/config.docker.yaml`（服务名代替 localhost，密钥由环境变量注入）。
+- `MEETING_LIVEKIT_PUBLIC_WS_URL` 会覆盖所有节点的 `public_ws_url`；容器内信令入口默认 `ws://localhost:19000`，局域网改宿主 IP，生产改 `wss://域名`。
 - 运行时：Docker `restart: unless-stopped` 保持常驻。
 
 ## 5. 反向代理
 
-`deploy/nginx.conf`：`/mcs-api/` → MCS；`/rtc` → LiveKit（保留 Upgrade）；`/` → 静态资源。
+`web/nginx.conf`（容器内置）与 `deploy/nginx.conf`（裸机参考）：`/mcs-api/` → MCS；`/rtc` → LiveKit（保留 Upgrade）；`/` → 静态资源。Ingress/反向代理必须放行 WebSocket。
 
 ## 6. K8s（阶段 6）
 
-Helm chart：MCS/STT Deployment、LiveKit StatefulSet（headless Service 供发现）、Postgres/Redis 可用托管或 chart、HPA。
+`deploy/k8s/` 提供原生清单：MCS/STT/Web Deployment、LiveKit StatefulSet（hostNetwork + headless Service 供 MCS 发现）、ClusterIP 信令 Service + Ingress `/rtc`、Postgres/Redis、可选 Ollama。`public_ws_url` 使用 Ingress 域名；多 SFU 共用 Redis。STT 模型与 Ollama 模型使用 PVC，HPA/托管数据库留给生产环境。
 
 ## 7. 本机原生 LiveKit（开发调试）
 

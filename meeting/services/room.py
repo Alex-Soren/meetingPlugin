@@ -9,9 +9,11 @@ from typing import Any
 
 from livekit import api
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from meeting.config import LiveKitNode, get_settings
+from meeting.core import security
 from meeting.core.errors import ConflictError, ForbiddenError, NotFoundError, UnavailableError
 from meeting.db.models import Meeting
 from meeting.schemas.room import (
@@ -50,6 +52,11 @@ def _node(sfu_id: str) -> LiveKitNode:
     return node
 
 
+def _public_ws(node: LiveKitNode) -> str:
+    """返回浏览器可连接的 LiveKit 地址；集群内地址只用于服务端调用。"""
+    return node.public_ws_url or node.ws_url
+
+
 def _room_attributes(meeting: Meeting) -> RoomAttributes:
     try:
         return RoomAttributes.model_validate(meeting.attributes or {})
@@ -69,20 +76,21 @@ async def _pick_room_num(session: AsyncSession) -> str:
 
 async def create_room(session: AsyncSession, params: CreateRoomParams) -> JoinInfo:
     settings = get_settings()
+    # 未显式指定人数时用全局上限参与调度，避免把大房间塞进剩余容量不足的节点。
+    max_participants = params.max_participants or settings.room.max_participants
     selected = select_node(
         get_registry().snapshot(),
         settings.room.sfu_strategy,
-        params.max_participants,
+        max_participants,
     )
     if selected is None:
-        raise UnavailableError("no online sfu node")
+        raise UnavailableError("no sfu node with enough capacity")
     node = _node(selected.name)
 
     room_num = await _pick_room_num(session)
     creator_id = params.creator_id or f"user-{secrets.token_hex(4)}"
-    creator_name = params.creator_name.strip()
+    creator_name = params.creator_name.strip() or creator_id
     attributes = params.attributes
-    max_participants = params.max_participants or settings.room.max_participants
 
     await livekit_service.create_room(
         node,
@@ -95,7 +103,7 @@ async def create_room(session: AsyncSession, params: CreateRoomParams) -> JoinIn
     now = datetime.now(UTC)
     meeting = Meeting(
         room_num=room_num,
-        name=params.name,
+        name=params.name.strip(),
         password=params.password,
         max_participants=max_participants,
         attributes=attributes.model_dump(),
@@ -103,13 +111,19 @@ async def create_room(session: AsyncSession, params: CreateRoomParams) -> JoinIn
         creator_id=creator_id,
         creator_name=creator_name,
         sfu_id=node.name,
-        scheduled_start=params.scheduled_start,
-        scheduled_end=params.scheduled_end,
+        scheduled_start=_as_utc(params.scheduled_start),
+        scheduled_end=_as_utc(params.scheduled_end),
         actual_start=now,
         allow_join_before_host=params.allow_join_before_host,
     )
     session.add(meeting)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        # 并发抢到同一会议号：回滚并删除刚建的空房间，避免幽灵房。
+        await session.rollback()
+        await livekit_service.delete_room(node, room_num)
+        raise ConflictError("room number conflict, please retry") from exc
     await session.refresh(meeting)
 
     token = livekit_service.build_join_token(
@@ -119,22 +133,26 @@ async def create_room(session: AsyncSession, params: CreateRoomParams) -> JoinIn
         is_host=True,
         attributes={"isHost": "true", "userId": creator_id},
     )
+    host_token = security.issue_room_token(creator_id, room_num, host=True, purpose="host")
+    session_token = security.issue_room_token(creator_id, room_num, host=True)
     return JoinInfo(
         room_num=room_num,
         room_name=meeting.name,
         identity=creator_id,
         user_id=creator_id,
         user_name=creator_name,
-        sfu_ws_url=node.ws_url,
+        sfu_ws_url=_public_ws(node),
         token=token,
         attributes=attributes,
         is_host=True,
         max_participants=max_participants,
         actual_start=meeting.actual_start,
+        session_token=session_token,
+        host_token=host_token,
     )
 
 
-def _room_info(meeting: Meeting) -> RoomInfo:
+def _room_info(meeting: Meeting, *, host_token: str = "") -> RoomInfo:
     return RoomInfo(
         room_num=meeting.room_num,
         name=meeting.name,
@@ -150,6 +168,7 @@ def _room_info(meeting: Meeting) -> RoomInfo:
         actual_start=meeting.actual_start,
         actual_end=meeting.actual_end,
         created_at=meeting.created_at,
+        host_token=host_token,
     )
 
 
@@ -159,25 +178,29 @@ def _as_utc(value: datetime | None) -> datetime | None:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
-async def _ensure_started(session: AsyncSession, meeting: Meeting) -> None:
-    """预约会议在首次入会时创建 LiveKit 房间并置为进行中。"""
+async def _ensure_started(session: AsyncSession, meeting: Meeting, *, is_host: bool) -> None:
+    """预约会议在首次入会时创建 LiveKit 房间并置为进行中。
+
+    `allow_join_before_host=False` 时只允许主持人先入会，普通成员必须等主持人到场，
+    与“计划开始时间”无关。
+    """
     if meeting.status == 1 and meeting.sfu_id:
         return
     if meeting.status == 2:
         raise NotFoundError("room not found")
-    now = datetime.now(UTC)
-    start = _as_utc(meeting.scheduled_start)
-    if meeting.status == 0 and not meeting.allow_join_before_host and start is not None and now < start:
+    if meeting.status == 0 and not is_host and not meeting.allow_join_before_host:
         raise ForbiddenError("meeting has not started")
 
+    now = datetime.now(UTC)
     settings = get_settings()
+    max_participants = meeting.max_participants or settings.room.max_participants
     selected = select_node(
         get_registry().snapshot(),
         settings.room.sfu_strategy,
-        meeting.max_participants,
+        max_participants,
     )
     if selected is None:
-        raise UnavailableError("no online sfu node")
+        raise UnavailableError("no sfu node with enough capacity")
     node = _node(selected.name)
     attributes = _room_attributes(meeting)
     await livekit_service.create_room(
@@ -185,37 +208,48 @@ async def _ensure_started(session: AsyncSession, meeting: Meeting) -> None:
         meeting.room_num,
         metadata=livekit_service.room_metadata(attributes.model_dump()),
         empty_timeout=settings.room.empty_timeout,
-        max_participants=meeting.max_participants or settings.room.max_participants,
+        max_participants=max_participants,
     )
     meeting.sfu_id = node.name
     meeting.status = 1
     meeting.actual_start = now
-    await session.commit()
+    try:
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        await livekit_service.delete_room(node, meeting.room_num)
+        raise
     await session.refresh(meeting)
 
 
 async def schedule_room(session: AsyncSession, params: ScheduleRoomParams) -> RoomInfo:
     room_num = await _pick_room_num(session)
     creator_id = params.creator_id or f"user-{secrets.token_hex(4)}"
-    creator_name = params.creator_name.strip()
+    creator_name = params.creator_name.strip() or creator_id
     meeting = Meeting(
         room_num=room_num,
-        name=params.name,
+        name=params.name.strip(),
         password=params.password,
-        max_participants=params.max_participants,
+        # 预约时也固化全局人数上限，首次入会调度才能正确预估容量。
+        max_participants=params.max_participants or get_settings().room.max_participants,
         attributes=params.attributes.model_dump(),
         status=0,
         creator_id=creator_id,
         creator_name=creator_name,
         sfu_id="",
-        scheduled_start=params.scheduled_start,
-        scheduled_end=params.scheduled_end,
+        scheduled_start=_as_utc(params.scheduled_start),
+        scheduled_end=_as_utc(params.scheduled_end),
         allow_join_before_host=params.allow_join_before_host,
     )
     session.add(meeting)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ConflictError("room number conflict, please retry") from exc
     await session.refresh(meeting)
-    return _room_info(meeting)
+    host_token = security.issue_room_token(creator_id, room_num, host=True, purpose="host")
+    return _room_info(meeting, host_token=host_token)
 
 
 async def list_rooms(session: AsyncSession, user_id: str = "", include_ended: bool = False) -> list[RoomInfo]:
@@ -260,7 +294,7 @@ async def list_room_members(session: AsyncSession, room_num: str) -> list[RoomMe
 
 
 async def cancel_scheduled_room(session: AsyncSession, params: CancelScheduleParams) -> bool:
-    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num).with_for_update())
     if meeting is None or meeting.status != 0:
         raise NotFoundError("scheduled room not found")
     _require_host(meeting, params.user_id)
@@ -271,32 +305,60 @@ async def cancel_scheduled_room(session: AsyncSession, params: CancelSchedulePar
 
 
 async def update_scheduled_room(session: AsyncSession, params: UpdateScheduleParams) -> RoomInfo:
-    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num).with_for_update())
     if meeting is None or meeting.status != 0:
         raise NotFoundError("scheduled room not found")
     _require_host(meeting, params.user_id)
+
+    fields = params.model_fields_set
+    next_start = params.scheduled_start if "scheduled_start" in fields else meeting.scheduled_start
+    next_end = params.scheduled_end if "scheduled_end" in fields else meeting.scheduled_end
+    next_start_utc = _as_utc(next_start)
+    next_end_utc = _as_utc(next_end)
+    if next_start_utc and next_end_utc and next_end_utc <= next_start_utc:
+        raise ConflictError("scheduled_end must be later than scheduled_start")
+
     if params.name is not None:
-        meeting.name = params.name
-    if params.scheduled_start is not None:
-        meeting.scheduled_start = params.scheduled_start
-    if params.scheduled_end is not None:
-        meeting.scheduled_end = params.scheduled_end
+        name = params.name.strip()
+        if not name:
+            raise ConflictError("name is required")
+        meeting.name = name
+    if "scheduled_start" in fields:
+        meeting.scheduled_start = next_start_utc
+    if "scheduled_end" in fields:
+        # null 是合法输入：明确清空结束时间。
+        meeting.scheduled_end = next_end_utc
     await session.commit()
     await session.refresh(meeting)
     return _room_info(meeting)
 
 
 async def join_room(session: AsyncSession, params: JoinRoomParams) -> JoinInfo:
-    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    # 行锁避免预约会议首次入会时并发创建两次 LiveKit 房间。
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num).with_for_update())
     if meeting is None or meeting.status == 2:
         raise NotFoundError("room not found")
     if meeting.password and params.password != meeting.password:
         raise ForbiddenError("invalid room password")
 
-    await _ensure_started(session, meeting)
+    is_host = False
+    if params.user_id and params.user_id == meeting.creator_id:
+        # 仅凭 creator_id 不能成为主持人；必须持有创建/预约时下发的 host token。
+        try:
+            claims = security.decode_room_token(params.host_token, purpose="host")
+        except Exception as exc:  # noqa: BLE001 - 统一转成 403，避免泄露 token 解析细节
+            raise ForbiddenError("host token required") from exc
+        if (
+            claims.get("room") != meeting.room_num
+            or claims.get("sub") != params.user_id
+            or claims.get("host") is not True
+        ):
+            raise ForbiddenError("invalid host token")
+        is_host = True
+
+    await _ensure_started(session, meeting, is_host=is_host)
     node = _node(meeting.sfu_id)
-    is_host = bool(params.user_id) and params.user_id == meeting.creator_id
-    user_name = params.user_name.strip()
+    user_name = params.user_name.strip() or params.user_id
     attributes = {"userId": params.user_id}
     if is_host:
         attributes["isHost"] = "true"
@@ -307,27 +369,32 @@ async def join_room(session: AsyncSession, params: JoinRoomParams) -> JoinInfo:
         is_host=is_host,
         attributes=attributes,
     )
+    session_token = security.issue_room_token(params.user_id, meeting.room_num, host=is_host)
     return JoinInfo(
         room_num=meeting.room_num,
         room_name=meeting.name,
         identity=params.user_id,
         user_id=params.user_id,
         user_name=user_name,
-        sfu_ws_url=node.ws_url,
+        sfu_ws_url=_public_ws(node),
         token=token,
         attributes=_room_attributes(meeting),
         is_host=is_host,
         max_participants=meeting.max_participants,
         actual_start=meeting.actual_start,
+        session_token=session_token,
     )
 
 
 async def close_room(session: AsyncSession, params: CloseRoomParams) -> bool:
-    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num).with_for_update())
     if meeting is None:
         raise NotFoundError("room not found")
     if meeting.creator_id and params.user_id != meeting.creator_id:
         raise ForbiddenError("only host can close room")
+    if meeting.status == 2:
+        # 重复关会直接视为成功，不再对已删除的 LiveKit 房间发请求。
+        return False
 
     if meeting.sfu_id:
         node = _node(meeting.sfu_id)
@@ -344,6 +411,15 @@ async def get_room(session: AsyncSession, room_num: str) -> RoomInfo:
     if meeting is None:
         raise NotFoundError("room not found")
     return _room_info(meeting)
+
+
+async def refresh_host_token(session: AsyncSession, room_num: str, user_id: str) -> str:
+    """当前主持人凭房间会话 token 换发 host token，解决主持权转交后重入会问题。"""
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == room_num))
+    if meeting is None:
+        raise NotFoundError("room not found")
+    _require_host(meeting, user_id)
+    return security.issue_room_token(user_id, room_num, host=True, purpose="host")
 
 
 async def finish_room_by_event(session: AsyncSession, room_num: str) -> None:
@@ -462,7 +538,7 @@ def room_attributes_dict(meeting: Meeting) -> dict[str, Any]:
 
 async def update_room_attributes(session: AsyncSession, params: UpdateRoomAttributesParams) -> RoomAttributes:
     """主持人更新房间级权限，并同步到 LiveKit room metadata。"""
-    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num).with_for_update())
     if meeting is None:
         raise NotFoundError("room not found")
     _require_host(meeting, params.user_id)
@@ -499,7 +575,7 @@ def _require_host(meeting: Meeting, user_id: str) -> None:
 
 async def transfer_host_to(session: AsyncSession, params: HostTransferParams) -> bool:
     """主持人主动把主持权移交给指定成员，并同步 DB 与 attributes。"""
-    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num).with_for_update())
     if meeting is None:
         raise NotFoundError("room not found")
     _require_host(meeting, params.user_id)

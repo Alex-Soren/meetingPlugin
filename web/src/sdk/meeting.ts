@@ -15,6 +15,7 @@ export interface MeetingMember {
   camera?: Track
   audio?: Track
   screen?: Track
+  screenAudio?: Track
 }
 
 export interface ChatAttachment {

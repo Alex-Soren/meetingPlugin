@@ -12,13 +12,18 @@ data:
       # 云环境用 STUN 发现公网 IP；自建机房可改为 node_ip: <宿主 IP>
       use_external_ip: true
     keys:
-      devkey: CHANGE_ME
+      # 示例密钥；生产通过 Secret 注入并同步 MCS 的 MEETING_LIVEKIT_API_SECRET
+      devkey: replace-with-long-livekit-api-secret
     redis:
       address: redis:6379
     webhook:
       api_key: devkey
       urls:
         - http://mcs:8000/mcs-api/sfu/webhook
+    room:
+      # 房间必须由 MCS 创建；禁止客户端凭旧 token 自动建房
+      auto_create: false
+      empty_timeout: 300
     logging:
       level: info
 ---
@@ -41,6 +46,21 @@ spec:
     - name: rtc-udp
       port: 7882
       protocol: UDP
+---
+# 普通 ClusterIP Service：只用于 Ingress 的 /rtc 信令入口。
+# 多节点共用 Redis，客户端可连接任意节点，由 LiveKit 内部路由到目标房间。
+apiVersion: v1
+kind: Service
+metadata:
+  name: livekit
+  namespace: meeting-plugin
+spec:
+  selector:
+    app: livekit
+  ports:
+    - name: signal
+      port: 7880
+      targetPort: 7880
 ---
 apiVersion: apps/v1
 kind: StatefulSet

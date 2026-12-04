@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import Any
 
 from livekit import api
@@ -30,7 +31,7 @@ def build_join_token(
     agent: bool = False,
     attributes: dict[str, str] | None = None,
 ) -> str:
-    """签发入会 token；主持人额外带 room_admin 与 isHost 属性。"""
+    """签发入会 token；主持人权限由 MCS 判定，不向客户端下发 room_admin。"""
     settings = get_settings()
     token = api.AccessToken(settings.livekit.api_key, settings.livekit.api_secret)
     grants = api.VideoGrants(
@@ -40,9 +41,9 @@ def build_join_token(
         can_subscribe=True,
         hidden=hidden,
         agent=agent,
-        room_admin=is_host,
     )
     token.with_identity(identity).with_name(name or identity).with_grants(grants)
+    token.with_ttl(timedelta(seconds=settings.livekit.token_ttl_seconds))
     if attributes:
         token.with_attributes(attributes)
     return token.to_jwt()

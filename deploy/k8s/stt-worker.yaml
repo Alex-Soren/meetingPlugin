@@ -4,7 +4,9 @@ metadata:
   name: stt-models
   namespace: meeting-plugin
 spec:
-  accessModes: ["ReadOnlyMany"]
+  # 单副本 worker 用 RWO 即可；模型缓存需要可写（首次会从 ModelScope/HF 下载）。
+  # 离线集群请先在 PVC 中预置模型，或把模型直接打进镜像。
+  accessModes: ["ReadWriteOnce"]
   resources:
     requests:
       storage: 20Gi
@@ -44,25 +46,35 @@ spec:
           env:
             - name: MEETING_CONFIG
               value: /app/config.yaml
+            - name: MEETING_LIVEKIT_API_KEY
+              value: devkey
             - name: MEETING_LIVEKIT_API_SECRET
               valueFrom:
                 secretKeyRef:
                   name: meeting-secret
                   key: livekit-api-secret
+            - name: MEETING_STT_WORKER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: meeting-secret
+                  key: stt-worker-token
+            - name: MODELSCOPE_CACHE
+              value: /models/modelscope
+            - name: HF_HOME
+              value: /models/huggingface
           volumeMounts:
             - name: config
               mountPath: /app/config.yaml
               subPath: config.yaml
             - name: models
-              mountPath: /app/models
-              readOnly: true
+              mountPath: /models
           readinessProbe:
             httpGet:
               path: /health
               port: 18090
             initialDelaySeconds: 5
             periodSeconds: 10
-          # GPU 节点：取消下面 resources 的注释，并确保集群安装 nvidia device plugin
+          # 默认镜像是 CPU 版，不要申请 GPU；如换 CUDA 镜像再打开 resources。
           # resources:
           #   limits:
           #     nvidia.com/gpu: 1

@@ -215,6 +215,9 @@
 /* 关闭态: 图标与文字转红 */
 .dock-btn.off .anticon, .dock-btn.off span { color: #ff7875; }
 .dock-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+.dock-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.dock-btn:disabled:hover { background: transparent; }
+.dock-btn:disabled:active { transform: none; }
 /* 离开 / 结束 */
 .dock-btn.leave { background: rgb(255 255 255 / 0.1); }
 .dock-btn.leave:hover { background: rgb(255 255 255 / 0.18); }

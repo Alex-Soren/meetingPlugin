@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from .settings import STTSettings
 
 
@@ -27,5 +29,6 @@ def build_agent_token(settings: STTSettings) -> str:
                 can_publish_data=True,
             )
         )
+        .with_ttl(timedelta(hours=6))
         .to_jwt()
     )

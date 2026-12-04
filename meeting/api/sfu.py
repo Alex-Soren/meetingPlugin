@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from livekit import api
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from meeting.api.deps import require_admin
 from meeting.config import get_settings
 from meeting.core.errors import UnauthorizedError
 from meeting.db.session import get_session
@@ -29,22 +30,28 @@ router = APIRouter(prefix="/mcs-api/sfu", tags=["SFU"])
 
 
 @router.post("/register", response_model=MeetingResponse[HeartbeatAck], summary="注册 SFU 节点")
-async def register_node(params: RegisterNodeParams) -> MeetingResponse[HeartbeatAck]:
+async def register_node(
+    params: RegisterNodeParams, _claims: dict[str, object] = Depends(require_admin)
+) -> MeetingResponse[HeartbeatAck]:
     return MeetingResponse(data=HeartbeatAck(server_time=datetime.now(UTC)))
 
 
 @router.post("/heartbeat", response_model=MeetingResponse[HeartbeatAck], summary="SFU 心跳")
-async def heartbeat(status: SFUStatus) -> MeetingResponse[HeartbeatAck]:
+async def heartbeat(
+    status: SFUStatus, _claims: dict[str, object] = Depends(require_admin)
+) -> MeetingResponse[HeartbeatAck]:
     return MeetingResponse(data=HeartbeatAck(server_time=datetime.now(UTC)))
 
 
 @router.get("/nodes", response_model=MeetingResponse[list[SFUStatus]], summary="查询 SFU 节点")
-async def list_nodes() -> MeetingResponse[list[SFUStatus]]:
+async def list_nodes(_claims: dict[str, object] = Depends(require_admin)) -> MeetingResponse[list[SFUStatus]]:
     return MeetingResponse(data=get_registry().snapshot())
 
 
 @router.post("/drain", response_model=MeetingResponse[dict[str, bool]], summary="设置节点排空")
-async def drain_node(params: DrainParams) -> MeetingResponse[dict[str, bool]]:
+async def drain_node(
+    params: DrainParams, _claims: dict[str, object] = Depends(require_admin)
+) -> MeetingResponse[dict[str, bool]]:
     """标记节点 drain：不再接新房间；既有房间不受影响。"""
     ok = get_registry().set_draining(params.name, params.draining)
     return MeetingResponse(data={"draining": ok})
