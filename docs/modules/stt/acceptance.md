@@ -69,3 +69,20 @@
 - 已知限制：8GB 显存同时加载 ASR+标点后余量约 0.9GB，不适合再并行第二个大模型；CPU 镜像 `stt-worker-cpu` 未在本轮构建验证。
 
 **已知修复**：MCS→worker 使用 `trust_env=False` 绕过系统代理；纪要生成 300s 超时；字幕关闭容错。
+
+**2026-12-04 · 阶段 5 复验（CUDA + 公开纪要）**
+
+| 编号 | 结果 | 证据 |
+|---|---|---|
+| P5-01 | 通过 | Docker CUDA worker `/health` 正常；隐藏 agent `stt-134426` 入会；`resolve_device('auto')=cuda:0`。 |
+| P5-02 | 通过（音频注入） | 2 分 14 秒中文音频注入，字幕条实时显示；真人麦克风仍建议人工。 |
+| P5-03 | 部分通过 | 字幕行显示昵称快照；双人真实说话切换未单独走查。 |
+| P5-04 | 通过 | 房间 `subtitle=true`、job 运行；新成员「长音源测试」加入后收到字幕。 |
+| P5-05 | 通过 | 现有会话/worker token 单测通过；非主持人 setSubtitle 403。 |
+| P5-06 | 通过 | `rtc-transcript-134426` 68 条 final，覆盖约 231.7s。 |
+| P5-07 | 通过 | `rtc-summary-134426` 返回标题/3 议题/8 决议/6 待办；`summaryPublic` 200、`summaryByHost` 200。 |
+| P5-08 | 通过 | 两轮音频末句完整落 final，无截断。 |
+| P5-09 | 部分通过 | GPU 显存约 7.2GB/8GB，实时转写；RTF 未量化。 |
+| P5-10 | 通过 | `ruff` / `mypy` / `pytest 49/49`；`npm run typecheck` / `npm run build`。 |
+
+**结论**：本次阶段 5 自动项与音频端到端通过；真人双浏览器、移动 H5、Tauri、K8s 与 RTF 量化列为人工遗留。
