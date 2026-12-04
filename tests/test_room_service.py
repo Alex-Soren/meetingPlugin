@@ -27,11 +27,18 @@ from meeting.services import livekit as livekit_service
 from meeting.services import room as room_service
 
 
-def _participant(identity: str, hidden: bool = False) -> Any:
+def _participant(
+    identity: str,
+    hidden: bool = False,
+    attributes: dict[str, str] | None = None,
+    tracks: list[Any] | None = None,
+) -> Any:
     return SimpleNamespace(
         identity=identity,
         name=identity,
         permission=SimpleNamespace(hidden=hidden),
+        attributes=attributes or {},
+        tracks=tracks or [],
         joined_at_ms=0,
         joined_at=0,
     )
@@ -48,6 +55,7 @@ def fake_livekit(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
         "renamed": [],
         "participants": [],
         "metadata": [],
+        "rooms": [],
     }
 
     async def create_room(node: object, name: str, **kwargs: object) -> None:
@@ -74,6 +82,9 @@ def fake_livekit(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
     async def update_room_metadata(node: object, room: str, value: str) -> None:
         calls["metadata"].append((room, value))
 
+    async def list_rooms(node: object) -> list[Any]:
+        return list(calls["rooms"])
+
     monkeypatch.setattr(livekit_service, "create_room", create_room)
     monkeypatch.setattr(livekit_service, "delete_room", delete_room)
     monkeypatch.setattr(livekit_service, "list_participants", list_participants)
@@ -82,6 +93,7 @@ def fake_livekit(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
     monkeypatch.setattr(livekit_service, "remove_participant", remove_participant)
     monkeypatch.setattr(livekit_service, "update_participant_name", update_participant_name)
     monkeypatch.setattr(livekit_service, "update_room_metadata", update_room_metadata)
+    monkeypatch.setattr(livekit_service, "list_rooms", list_rooms)
     return calls
 
 
@@ -299,3 +311,47 @@ async def test_list_rooms_can_include_ended(session: AsyncSession, fake_livekit:
     ended = next(room for room in history if room.room_num == info.room_num)
     assert ended.status == 2
     assert ended.creator_id == "alice"
+
+
+async def test_list_room_members_filters_hidden_and_agent(
+    session: AsyncSession, fake_livekit: dict[str, list[Any]]
+) -> None:
+    info = await room_service.create_room(session, CreateRoomParams(creator_id="alice"))
+    fake_livekit["participants"].extend(
+        [
+            _participant(
+                "alice",
+                attributes={"isHost": "true", "userId": "u1", "isHandsUp": "true"},
+                tracks=[
+                    SimpleNamespace(source=2, muted=False),
+                    SimpleNamespace(source=1, muted=False),
+                ],
+            ),
+            _participant("bob", attributes={"userId": "u2"}),
+            _participant("stt-123456", hidden=True),
+            _participant("hidden-user", hidden=True),
+        ]
+    )
+
+    members = await room_service.list_room_members(session, info.room_num)
+    assert [member.identity for member in members] == ["alice", "bob"]
+    host = members[0]
+    assert host.is_host is True
+    assert host.user_id == "u1"
+    assert host.mic_on is True
+    assert host.cam_on is True
+    assert host.hand_up is True
+
+
+async def test_recover_running_rooms_marks_missing_sfu_room_ended(
+    session: AsyncSession, fake_livekit: dict[str, list[Any]]
+) -> None:
+    info = await room_service.create_room(session, CreateRoomParams(creator_id="alice"))
+
+    changed = await room_service.recover_running_rooms(session)
+    assert changed == 1
+
+    row = await session.scalar(select(Meeting).where(Meeting.room_num == info.room_num))
+    assert row is not None
+    assert row.status == 2
+    assert row.actual_end is not None

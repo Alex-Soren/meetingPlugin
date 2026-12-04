@@ -55,3 +55,10 @@
 - M11 PASS：非主持人 closeRoom 403；主持人 closeRoom 后 `status=2`、LiveKit 房间删除。
 - M12 PASS：伪造签名 401；真实 LiveKit webhook（room_started）200 OK。
 - 浏览器时序（音视频/共享/主持人转交）MANUAL，见 `docs/phases/phase-2-meeting-core.md`。
+
+**2026-12-04 · 旧 MCS 收尾能力补齐**
+
+- `closeRoom` 后台收尾：先 `DELETE /v1/jobs/{room}` 停字幕，再 `POST /v1/summary/{room}` 立即生成纪要；无转写 404 忽略。实测 `DELETE 200` + `summary 404 skip`。
+- 启动对账：`recover_running_rooms()` 按节点 `ListRooms` 校验 `status=1` 记录，SFU 房间不存在则置 `status=2`；节点不可达时跳过，避免误杀。单测覆盖。
+- 新增 `GET /room/members`：LiveKit 在线成员映射，过滤 `hidden` 与 `stt-*` Agent，返回昵称/ID/主持人/麦克风/摄像头/举手。
+- 单测 35/35 通过；OpenAPI/TS 重新生成。

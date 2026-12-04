@@ -7,6 +7,7 @@ import secrets
 from datetime import UTC, datetime
 from typing import Any
 
+from livekit import api
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +27,7 @@ from meeting.schemas.room import (
     RenameParticipantParams,
     RoomAttributes,
     RoomInfo,
+    RoomMember,
     ScheduleRoomParams,
     UpdateRoomAttributesParams,
     UpdateScheduleParams,
@@ -226,6 +228,37 @@ async def list_rooms(session: AsyncSession, user_id: str = "", include_ended: bo
     return [_room_info(meeting) for meeting in meetings]
 
 
+async def list_room_members(session: AsyncSession, room_num: str) -> list[RoomMember]:
+    """服务端在线成员列表；过滤 hidden 参与者与 STT Agent。"""
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == room_num))
+    if meeting is None or not meeting.sfu_id:
+        raise NotFoundError("room not found")
+    node = _node(meeting.sfu_id)
+    participants = await livekit_service.list_participants(node, room_num)
+    members: list[RoomMember] = []
+    for participant in participants:
+        permission = getattr(participant, "permission", None)
+        if permission is not None and permission.hidden:
+            continue
+        if participant.identity.startswith("stt-"):
+            continue
+        attributes: dict[str, str] = dict(participant.attributes or {})
+        tracks: list[Any] = list(participant.tracks or [])
+        members.append(
+            RoomMember(
+                identity=participant.identity,
+                name=participant.name or participant.identity,
+                user_id=attributes.get("userId", participant.identity),
+                is_host=attributes.get("isHost") == "true",
+                mic_on=any(track.source == api.TrackSource.MICROPHONE and not track.muted for track in tracks),
+                cam_on=any(track.source == api.TrackSource.CAMERA and not track.muted for track in tracks),
+                hand_up=attributes.get("isHandsUp") == "true",
+                joined_at_ms=participant.joined_at_ms or 0,
+            )
+        )
+    return members
+
+
 async def cancel_scheduled_room(session: AsyncSession, params: CancelScheduleParams) -> bool:
     meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
     if meeting is None or meeting.status != 0:
@@ -320,6 +353,45 @@ async def finish_room_by_event(session: AsyncSession, room_num: str) -> None:
     meeting.status = 2
     meeting.actual_end = datetime.now(UTC)
     await session.commit()
+
+
+async def recover_running_rooms(session: AsyncSession) -> int:
+    """MCS 重启对账：DB 中 status=1 但 SFU 已不存在的房间置为已结束。
+
+    节点 API 不可达时跳过该节点，避免把暂时失联误判成房间结束。
+    """
+    meetings = list(await session.scalars(select(Meeting).where(Meeting.status == 1)))
+    if not meetings:
+        return 0
+
+    by_node: dict[str, list[Meeting]] = {}
+    for meeting in meetings:
+        if meeting.sfu_id:
+            by_node.setdefault(meeting.sfu_id, []).append(meeting)
+
+    changed = 0
+    now = datetime.now(UTC)
+    for node_name, node_meetings in by_node.items():
+        node = livekit_service.find_node(node_name)
+        if node is None:
+            logger.warning("recover rooms skipped: sfu node not found node=%s", node_name)
+            continue
+        try:
+            rooms = await livekit_service.list_rooms(node)
+        except Exception:  # noqa: BLE001 - 节点暂时不可达，保留 DB 状态
+            logger.warning("recover rooms skipped: list rooms failed node=%s", node_name, exc_info=True)
+            continue
+        existing = {room.name for room in rooms}
+        for meeting in node_meetings:
+            if meeting.room_num in existing:
+                continue
+            meeting.status = 2
+            meeting.actual_end = now
+            changed += 1
+            logger.info("recover rooms: mark ended room=%s node=%s", meeting.room_num, node_name)
+    if changed:
+        await session.commit()
+    return changed
 
 
 async def transfer_host(session: AsyncSession, room_num: str) -> str | None:

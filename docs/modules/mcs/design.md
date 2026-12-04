@@ -24,6 +24,7 @@ meeting/core/      redis / security / errors
 | 2 | `POST /mcs-api/room/joinRoom` | 入会（密码/主持人校验 + 签 token） |
 | 2 | `POST /mcs-api/room/closeRoom` | 结束会议 |
 | 2 | `GET /mcs-api/room/roomInfo` | 房间查询 |
+| 2 | `GET /mcs-api/room/members` | 在线成员（过滤 hidden/Agent，服务端视角） |
 | 2 | `POST /mcs-api/auth/token` | 用户 JWT |
 | 4 | `POST /mcs-api/sfu/register`、`/heartbeat`、`GET /sfu/nodes` | 节点注册/心跳/列表 |
 | 4 | `POST /mcs-api/sfu/webhook` | LiveKit 事件（验签） |
@@ -34,8 +35,8 @@ meeting/core/      redis / security / errors
 
 1. 建房：选号（号码池）→ `scheduler.select_node` 选一台 → 官方 `RoomService.CreateRoom` → 落库（status=1，sfu_id）。
 2. 入会：校验密码/`allow_join_before_host`/主持人 → `build_join_token` → 返回 `JoinInfo`。
-3. 结束：`DeleteRoom` → 清 Redis 运行时 → status=2 → 触发纪要（阶段 5）。
-4. 恢复：MCS 重启后按 status=1 记录校验 SFU 房间，存在则重挂。
+3. 结束：`DeleteRoom` → status=2 → 后台停字幕 job 并立即触发纪要（无转写时忽略 404）。
+4. 恢复：MCS 启动后对账 `status=1` 记录与 SFU `ListRooms`；房间已不存在则置为已结束。
 
 ## 5. SFU 池调度（阶段 1 骨架 / 阶段 4 完整）
 

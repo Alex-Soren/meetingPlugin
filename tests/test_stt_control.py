@@ -110,3 +110,13 @@ async def test_summary_proxy(session: AsyncSession, fake_worker: list[tuple[str,
     read = await stt_control.generate_summary(session, "123456", "bob", False)
     assert read["model"] == "qwen"
     assert fake_worker[-1][0] == "GET"
+
+
+async def test_close_cleanup_stops_job_and_generates_summary(
+    fake_worker: list[tuple[str, str, dict[str, Any] | None]],
+) -> None:
+    await stt_control._close_cleanup("123456")
+    assert fake_worker[0][0] == "DELETE"
+    assert fake_worker[0][1] == "/v1/jobs/123456"
+    assert fake_worker[1][0] == "POST"
+    assert fake_worker[1][1] == "/v1/summary/123456"

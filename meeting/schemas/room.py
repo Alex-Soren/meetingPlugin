@@ -71,6 +71,19 @@ class RoomInfo(BaseModel):
     created_at: datetime | None = None
 
 
+class RoomMember(BaseModel):
+    """在线成员（服务端视角：过滤 hidden / Agent）。"""
+
+    identity: str
+    name: str = ""
+    user_id: str = ""
+    is_host: bool = False
+    mic_on: bool = False
+    cam_on: bool = False
+    hand_up: bool = False
+    joined_at_ms: int = 0
+
+
 class ScheduleRoomParams(BaseModel):
     name: str = ""
     password: str = ""

@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mcs-api/room/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Room Members */
+        get: operations["room_members_mcs_api_room_members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mcs-api/room/transferHost": {
         parameters: {
             query?: never;
@@ -721,6 +738,26 @@ export interface components {
             /** Data */
             data?: components["schemas"]["RoomInfo"][] | null;
         };
+        /** MeetingResponse[list[RoomMember]] */
+        MeetingResponse_list_RoomMember__: {
+            /**
+             * Code
+             * @default 0
+             */
+            code: number;
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Msg
+             * @default
+             */
+            msg: string;
+            /** Data */
+            data?: components["schemas"]["RoomMember"][] | null;
+        };
         /** MeetingResponse[list[SFUStatus]] */
         MeetingResponse_list_SFUStatus__: {
             /**
@@ -908,6 +945,49 @@ export interface components {
             actual_end?: string | null;
             /** Created At */
             created_at?: string | null;
+        };
+        /**
+         * RoomMember
+         * @description 在线成员（服务端视角：过滤 hidden / Agent）。
+         */
+        RoomMember: {
+            /** Identity */
+            identity: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * User Id
+             * @default
+             */
+            user_id: string;
+            /**
+             * Is Host
+             * @default false
+             */
+            is_host: boolean;
+            /**
+             * Mic On
+             * @default false
+             */
+            mic_on: boolean;
+            /**
+             * Cam On
+             * @default false
+             */
+            cam_on: boolean;
+            /**
+             * Hand Up
+             * @default false
+             */
+            hand_up: boolean;
+            /**
+             * Joined At Ms
+             * @default 0
+             */
+            joined_at_ms: number;
         };
         /**
          * SFUStatus
@@ -1353,6 +1433,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingResponse_RoomInfo_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    room_members_mcs_api_room_members_get: {
+        parameters: {
+            query: {
+                room_num: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_list_RoomMember__"];
                 };
             };
             /** @description Validation Error */

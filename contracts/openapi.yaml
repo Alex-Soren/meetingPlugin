@@ -162,6 +162,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/members:
+    get:
+      tags:
+      - room
+      summary: Room Members
+      operationId: room_members_mcs_api_room_members_get
+      parameters:
+      - name: room_num
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Room Num
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_list_RoomMember__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /mcs-api/room/transferHost:
     post:
       tags:
@@ -974,6 +1000,29 @@ components:
           title: Data
       type: object
       title: MeetingResponse[list[RoomInfo]]
+    MeetingResponse_list_RoomMember__:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/RoomMember'
+            type: array
+          - type: 'null'
+          title: Data
+      type: object
+      title: MeetingResponse[list[RoomMember]]
     MeetingResponse_list_SFUStatus__:
       properties:
         code:
@@ -1214,6 +1263,44 @@ components:
       required:
       - room_num
       title: RoomInfo
+    RoomMember:
+      properties:
+        identity:
+          type: string
+          title: Identity
+        name:
+          type: string
+          title: Name
+          default: ''
+        user_id:
+          type: string
+          title: User Id
+          default: ''
+        is_host:
+          type: boolean
+          title: Is Host
+          default: false
+        mic_on:
+          type: boolean
+          title: Mic On
+          default: false
+        cam_on:
+          type: boolean
+          title: Cam On
+          default: false
+        hand_up:
+          type: boolean
+          title: Hand Up
+          default: false
+        joined_at_ms:
+          type: integer
+          title: Joined At Ms
+          default: 0
+      type: object
+      required:
+      - identity
+      title: RoomMember
+      description: 在线成员（服务端视角：过滤 hidden / Agent）。
     SFUStatus:
       properties:
         name:

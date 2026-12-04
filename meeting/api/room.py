@@ -20,11 +20,13 @@ from meeting.schemas.room import (
     RenameParticipantParams,
     RoomAttributes,
     RoomInfo,
+    RoomMember,
     ScheduleRoomParams,
     UpdateRoomAttributesParams,
     UpdateScheduleParams,
 )
 from meeting.services import room as room_service
+from meeting.services import stt_control
 
 router = APIRouter(prefix="/mcs-api/room", tags=["room"])
 
@@ -48,6 +50,9 @@ async def close_room(
     params: CloseRoomParams, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[dict[str, bool]]:
     closed = await room_service.close_room(session, params)
+    if closed:
+        # 旧 MCS closeRoom 的收尾：停字幕 job + 立即生成纪要；放后台避免阻塞关会。
+        stt_control.schedule_close_cleanup(params.room_num)
     return MeetingResponse(data={"closed": closed})
 
 
@@ -55,6 +60,14 @@ async def close_room(
 async def room_info(room_num: str, session: AsyncSession = Depends(get_session)) -> MeetingResponse[RoomInfo]:
     info = await room_service.get_room(session, room_num)
     return MeetingResponse(data=info)
+
+
+@router.get("/members", response_model=MeetingResponse[list[RoomMember]])
+async def room_members(
+    room_num: str, session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[list[RoomMember]]:
+    members = await room_service.list_room_members(session, room_num)
+    return MeetingResponse(data=members)
 
 
 @router.post("/transferHost", response_model=MeetingResponse[dict[str, bool]])

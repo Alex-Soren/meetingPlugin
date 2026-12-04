@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from typing import Any, cast
@@ -130,3 +131,32 @@ async def generate_summary(session: AsyncSession, room_num: str, user_id: str, g
     if generate:
         return await _worker_request("POST", f"/v1/summary/{room_num}", {}, timeout=300.0)
     return await _worker_request("GET", f"/v1/summary/{room_num}")
+
+
+_close_tasks: dict[str, asyncio.Task[None]] = {}
+
+
+async def _close_cleanup(room_num: str) -> None:
+    """会议结束后停字幕 job，并尽快生成纪要（无转写时 worker 返回 404，直接忽略）。"""
+    try:
+        await _worker_request("DELETE", f"/v1/jobs/{room_num}", timeout=5.0)
+    except (NotFoundError, UnavailableError):
+        logger.warning("stop subtitle job after close failed room=%s", room_num)
+    try:
+        await _worker_request("POST", f"/v1/summary/{room_num}", {}, timeout=300.0)
+    except NotFoundError:
+        logger.info("no transcript after close, skip summary room=%s", room_num)
+    except UnavailableError:
+        logger.warning("generate summary after close failed room=%s", room_num)
+
+
+def schedule_close_cleanup(room_num: str) -> None:
+    """closeRoom 成功后异步收尾；同一房间重复触发只跑一次。"""
+    existing = _close_tasks.get(room_num)
+    if existing is not None and not existing.done():
+        return
+    task = asyncio.create_task(_close_cleanup(room_num), name=f"close-cleanup-{room_num}")
+    _close_tasks[room_num] = task
+    task.add_done_callback(
+        lambda finished: _close_tasks.pop(room_num, None) if _close_tasks.get(room_num) is finished else None
+    )

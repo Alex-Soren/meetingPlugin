@@ -13,17 +13,29 @@ from meeting import __version__
 from meeting.api import auth, health, room, sfu, subtitle, summary
 from meeting.config import get_settings
 from meeting.core.errors import register_exception_handlers
+from meeting.db.session import get_session_factory
+from meeting.services import room as room_service
 from meeting.services.registry import start_refresh_loop
+
+
+async def _recover_running_rooms() -> None:
+    try:
+        async with get_session_factory()() as session:
+            await room_service.recover_running_rooms(session)
+    except Exception:  # noqa: BLE001 - 恢复失败不阻塞 MCS 启动
+        logging.getLogger(__name__).exception("recover running rooms failed")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     task = await start_refresh_loop()
+    recovery = asyncio.create_task(_recover_running_rooms(), name="recover-running-rooms")
     try:
         yield
     finally:
         task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+        recovery.cancel()
+        await asyncio.gather(task, recovery, return_exceptions=True)
 
 
 def create_app() -> FastAPI:
