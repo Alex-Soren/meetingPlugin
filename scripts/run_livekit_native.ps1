@@ -1,30 +1,42 @@
-# 本机原生 LiveKit（推荐本地调试）
+# 本机原生 LiveKit（推荐 Windows 调试）
 #
 # 为什么：Docker Desktop 的 UDP 是用户态转发，媒体画质/延迟会打折；
-# 原生进程走 Windows 网络栈，接近旧 demo 的体验。
-#
-# 前置：
-#   1) 下载官方 Windows 二进制并解压到 %LOCALAPPDATA%\meetingPlugin\livekit\
-#      https://github.com/livekit/livekit/releases/download/v1.13.11/livekit_1.13.11_windows_amd64.zip
-#   2) postgres/redis 仍用 deploy/local/docker-compose.local.yml 启动
-#   3) 停掉 compose 里的 livekit：docker compose ... stop livekit
+# 原生进程走宿主网络栈，避免 Docker Desktop 的 UDP NAT。
 #
 # 用法：
 #   powershell -File scripts/run_livekit_native.ps1
-#   可选显式指定 IP：-NodeIp 192.168.20.97
+#   powershell -File scripts/run_livekit_native.ps1 -NodeIp 192.168.1.100
+#   powershell -File scripts/run_livekit_native.ps1 -Version 1.13.11 -UdpPort 7882
+#
+# 二进制默认下载到项目 .runtime/livekit/<version>/windows-<arch>/（不入库）。
 
 param(
-    [string]$NodeIp = ""
+    [string]$NodeIp = "",
+    [string]$Version = "1.13.11",
+    [string]$Redis = "127.0.0.1:56379",
+    [string]$Webhook = "http://127.0.0.1:18000/mcs-api/sfu/webhook",
+    [int]$UdpPort = 7882,
+    [switch]$ForceFetch
 )
 
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$tools = Join-Path $env:LOCALAPPDATA "meetingPlugin\livekit"
-$exe = Join-Path $tools "livekit-server.exe"
+$python = Join-Path $root ".venv\Scripts\python.exe"
+if (-not (Test-Path -LiteralPath $python)) {
+    $python = "python"
+}
 
-if (-not (Test-Path -LiteralPath $exe)) {
-    throw "missing $exe; download livekit_1.13.11_windows_amd64.zip first"
+$arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "windows-arm64" } else { "windows-amd64" }
+$binary = Join-Path $root ".runtime\livekit\$Version\$arch\livekit-server.exe"
+
+if (-not (Test-Path -LiteralPath $binary) -or $ForceFetch) {
+    & $python (Join-Path $root "scripts\fetch_livekit.py") --version $Version --platform $arch
+    if ($LASTEXITCODE -ne 0) { throw "下载 LiveKit 失败" }
+}
+
+if (-not (Test-Path -LiteralPath $binary)) {
+    throw "missing $binary; run scripts/fetch_livekit.py --version $Version --platform $arch"
 }
 
 if (-not $NodeIp) {
@@ -37,15 +49,11 @@ if (-not $NodeIp) {
     throw "cannot detect LAN IP; pass -NodeIp <ip>"
 }
 
-$src = Join-Path $root "deploy\livekit.yaml"
-$dst = Join-Path $root "deploy\livekit.native.yaml"
+$nativeConfig = Join-Path $root "deploy\livekit.native.yaml"
+& $python (Join-Path $root "scripts\render_livekit_config.py") `
+    --node-ip $NodeIp --redis $Redis --webhook $Webhook --udp-port $UdpPort `
+    --output $nativeConfig
+if ($LASTEXITCODE -ne 0) { throw "生成 LiveKit 配置失败" }
 
-(Get-Content -LiteralPath $src -Raw) `
-    -replace "address: redis:6379", "address: 127.0.0.1:56379" `
-    -replace "http://host.docker.internal:18000", "http://127.0.0.1:18000" `
-    -replace 'node_ip: ""', "node_ip: `"$NodeIp`"" |
-    Set-Content -LiteralPath $dst -Encoding UTF8
-
-Write-Host "native config: $dst (node_ip=$NodeIp)"
-Write-Host "starting: $exe"
-& $exe --config $dst
+Write-Host "starting: $binary"
+& $binary --config $nativeConfig

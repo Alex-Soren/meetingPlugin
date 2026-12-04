@@ -43,17 +43,27 @@ poetry run uvicorn meeting.main:app --reload --host 0.0.0.0 --port 18000
 poetry run meeting stt
 ```
 
-## 本机原生 LiveKit（推荐本地调试）
+## 本机原生 LiveKit（推荐 Windows/Linux 调试）
 
-Docker Desktop 的 UDP 是用户态转发，媒体画质和延迟会打折。本机调试建议让 LiveKit 跑 **Windows 原生进程**（postgres/redis 仍用 compose）：
+Docker Desktop 的 UDP 是用户态转发，媒体画质和延迟会打折。推荐让 LiveKit 跑**官方原生进程**，PostgreSQL/Redis 继续用 Docker：
 
-1. 下载官方二进制并解压到 `%LOCALAPPDATA%\meetingPlugin\livekit\`：
-   `https://github.com/livekit/livekit/releases/download/v1.13.11/livekit_1.13.11_windows_amd64.zip`
-2. 停掉 compose 里的 livekit：`docker compose -f deploy/local/docker-compose.local.yml stop livekit`
-3. 启动：`powershell -File scripts/run_livekit_native.ps1`（自动检测 LAN IP，生成 `deploy/livekit.native.yaml`）
-4. MCS 的 `livekit.nodes` 仍指向 `localhost:7880`，无需改配置。
+```bash
+# 只启动依赖组件，停掉 Docker 里的 livekit
+docker compose -f deploy/local/docker-compose.local.yml up -d postgres redis
 
-注意：脚本用 LAN IP 作为 `rtc.node_ip`；仅本机测试也可 `-NodeIp 127.0.0.1`。首次运行如 Windows 防火墙弹窗，请允许 LiveKit。
+# 下载官方二进制到项目 .runtime/livekit（当前系统；--all 下载全部平台）
+python scripts/fetch_livekit.py
+
+# Windows
+powershell -File scripts/run_livekit_native.ps1 -NodeIp 192.168.20.97
+
+# Linux
+./scripts/run_livekit_native.sh --node-ip 192.168.1.10
+```
+
+`-NodeIp/--node-ip` 用客户端可达的宿主 LAN IP；仅本机测试可填 `127.0.0.1`。脚本会生成 `deploy/livekit.native.yaml`，MCS 的 `livekit.nodes` 指向 `localhost:7880` 即可。Linux 若坚持用 Docker，可使用 `deploy/local/docker-compose.livekit-host.yml` 走 host 网络。
+
+完整混合部署、多 SFU、端口与排查见 [docs/modules/deploy/native-livekit.md](docs/modules/deploy/native-livekit.md)。
 
 Windows 上 `localhost` 可能优先解析到 `::1`，而 Docker Desktop 只转发 IPv4，表现为 Redis/Postgres 连接长时间挂起。配置中后端服务地址统一写 `127.0.0.1`（`config_example.yaml` 已按此设置）。
 

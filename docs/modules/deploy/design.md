@@ -42,6 +42,15 @@ Helm chart：MCS/STT Deployment、LiveKit StatefulSet（headless Service 供发�
 
 Docker Desktop 的 UDP 走用户态转发，媒体画质/延迟不如原生进程。本机调试推荐：
 
-- 下载官方 `livekit_1.13.11_windows_amd64.zip` 解压到 `%LOCALAPPDATA%\meetingPlugin\livekit\`。
-- 停 compose 的 livekit，运行 `scripts/run_livekit_native.ps1`：自动检测 LAN IP，基于 `deploy/livekit.yaml` 生成 `deploy/livekit.native.yaml`（redis 指向 `127.0.0.1:56379`、webhook 指向 `127.0.0.1:18000`）。
+- `python scripts/fetch_livekit.py` 下载当前系统官方二进制到项目 `.runtime/livekit/<version>/<platform>/`；`--all` 可下载 Windows/Linux 全部官方平台（macOS 无官方二进制）。
+- Windows 运行 `scripts/run_livekit_native.ps1`，Linux 运行 `scripts/run_livekit_native.sh`；自动检测/接收 LAN IP，生成 `deploy/livekit.native.yaml`。
 - `deploy/livekit.native.yaml` 含本机 IP，已在 `.gitignore` 排除；compose 仍是部署默认。
+
+## 8. 混合部署
+
+- Windows/macOS：LiveKit 原生 + PostgreSQL/Redis Docker；原因是 Docker Desktop 无宿主 UDP 网络。
+- Linux：LiveKit 原生，或使用 `deploy/local/docker-compose.livekit-host.yml` 让容器走 `network_mode: host`。
+- 多 SFU：每台宿主一个原生进程，共享 Redis/keys，MCS 用 `livekit.nodes` 清单；每台 node_ip、UDP 端口和 webhook 地址必须可达。
+- K8s：LiveKit 已用 `hostNetwork`，媒体路径与原生部署等价。
+
+完整命令、端口、排查见 [native-livekit.md](native-livekit.md)。

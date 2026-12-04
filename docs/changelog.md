@@ -2,6 +2,27 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-04 · 原生 LiveKit 与混合部署
+
+**提交**：本次提交（哈希随历史重写变化）。
+
+**更新**：
+- 新增 `scripts/fetch_livekit.py`：从官方 release 下载 Windows/Linux 全部官方平台二进制，校验 `checksums.txt`，落到项目 `.runtime/livekit/<version>/<platform>/`；`.runtime/` 不入库。
+- 新增 `scripts/render_livekit_config.py`，统一生成原生配置（node_ip、Redis、webhook、UDP 端口）。
+- `scripts/run_livekit_native.ps1` 改为项目内二进制 + 自动下载，新增版本/Redis/webhook/UDP 参数；新增 Linux `scripts/run_livekit_native.sh`。
+- 新增 Linux `deploy/local/docker-compose.livekit-host.yml`，通过 `network_mode: host` 绕过 Docker 用户态 UDP 转发。
+- 新增 `docs/modules/deploy/native-livekit.md`：Windows/Linux、多 SFU、混合部署、防火墙与排查；README/部署设计/验收同步更新。
+
+**新特性**：
+- 项目内可直接下载并运行官方 LiveKit 二进制；Windows/macOS 不再依赖 Docker Desktop UDP 转发；Linux 支持原生或 host 网络。
+- 多 SFU 混合部署：各节点原生运行、共享 Redis/keys，MCS 按 `livekit.nodes` 调度。
+
+**遗留**：
+- 官方 release 无 macOS 二进制；macOS 仍需 Docker Desktop 或自行编译。
+- 未做真实多机弱网压测；UDP 防火墙需按部署环境放行。
+
+**验收**：官方 Windows/Linux 二进制下载与 SHA256 校验通过；`livekit-server --version` 返回 `1.13.11`；Linux host 网络 compose `config` 通过；PowerShell 脚本语法通过；文档与脚本均无旧系统术语。
+
 ## 2026-12-04 · 清理旧工程引用
 
 **提交**：本次历史重写提交（哈希随重写变化）。

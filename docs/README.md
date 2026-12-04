@@ -26,6 +26,7 @@
 | [modules/contracts/design.md](modules/contracts/design.md) | **契约**：schemas→OpenAPI→TS 链路、规则、生成命令 |
 | [modules/contracts/acceptance.md](modules/contracts/acceptance.md) | 契约验收：导出/生成/传播/无平行类型 |
 | [modules/deploy/design.md](modules/deploy/design.md) | **部署**：本地组件、LiveKit 网络、配置、反代、K8s |
+| [modules/deploy/native-livekit.md](modules/deploy/native-livekit.md) | **原生 LiveKit 与混合部署**：项目内二进制、Windows/Linux 启动、Docker host 网络、多 SFU、排查 |
 | [modules/deploy/acceptance.md](modules/deploy/acceptance.md) | 部署验收：compose/健康/端口/密钥/弹性 |
 
 ## 分阶段验收

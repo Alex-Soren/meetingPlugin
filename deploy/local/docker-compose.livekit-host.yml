@@ -1,0 +1,18 @@
+# Linux 专用覆盖：让 LiveKit 使用宿主网络，避免 Docker 用户态 UDP 转发。
+#
+# 用法：
+#   docker compose -f deploy/local/docker-compose.local.yml \
+#     -f deploy/local/docker-compose.livekit-host.yml up -d
+#
+# 仅适用于 Linux；Windows/macOS 的 Docker Desktop 宿主网络不是 Windows/macOS 本机网络，
+# 请使用 scripts/run_livekit_native.ps1。
+#
+# 注意：host 网络下 LiveKit 直接监听宿主 7880/7881/7882，需要自行放行防火墙；
+# 多节点时每台宿主使用不同 UDP 端口，并给 MCS 配置对应 node_ip/api_url/ws_url。
+services:
+  livekit:
+    network_mode: host
+    ports: !reset []
+    volumes:
+      # 与原生启动共用一份配置：Redis/webhook 指向宿主 127.0.0.1，node_ip 由脚本生成
+      - ../livekit.native.yaml:/etc/livekit.yaml:ro

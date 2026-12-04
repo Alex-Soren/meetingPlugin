@@ -33,3 +33,11 @@
 ## 交付记录
 
 **2026-12-03 · 阶段 2**：D1–D6 通过（compose 校验、postgres/redis/livekit 健康、UDP mux + node_ip 说明、密钥不入库、restart 策略）。D7 应用镜像未构建（profile `app`）；D8 反代待 阶段 6。
+
+**2026-12-04 · 原生 LiveKit 与混合部署**
+
+- `scripts/fetch_livekit.py` 从官方 release 下载并校验 Windows amd64/arm64、Linux amd64/arm64/armv7 二进制到 `.runtime/livekit`（不入库）；本地已下载全部平台并校验通过。
+- `scripts/run_livekit_native.ps1` / `.sh` 自动定位项目内二进制、生成 `deploy/livekit.native.yaml` 并启动；Linux 支持 `--node-ip/--redis/--webhook/--udp-port`。
+- 新增 `deploy/local/docker-compose.livekit-host.yml`：Linux 用 `network_mode: host` 绕过 Docker 用户态 UDP；`docker compose config` 校验通过。
+- 新增 `docs/modules/deploy/native-livekit.md`：Windows/Linux/多 SFU 混合部署、端口、防火墙、排查。
+- 画质结论：Windows/macOS 的 Docker Desktop 走原生二进制；Linux/K8s 走 hostNetwork/host 网络。
