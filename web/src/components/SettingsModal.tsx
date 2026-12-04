@@ -108,12 +108,17 @@ export default function SettingsModal({ open, onClose, onOpenDeviceCheck, onProf
         <div className="settings-row">
           <div className="settings-row-label">本机身份 ID</div>
           <Input
+            className="identity-input"
             value={idDraft}
             maxLength={64}
             onChange={(event) => setIdDraft(event.target.value)}
             onBlur={saveId}
             onPressEnter={saveId}
-            addonAfter={<a onClick={copyId}>复制</a>}
+            addonAfter={
+              <Button type="text" size="small" onClick={copyId}>
+                复制
+              </Button>
+            }
           />
           <div className="settings-tip settings-tip-wrap">
             本设备的固定身份，用于识别“我预约的会议”。换设备时可在入会高级选项里填写此 ID。

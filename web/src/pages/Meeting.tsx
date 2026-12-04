@@ -22,7 +22,6 @@ import {
   RoomEvent,
   Track,
   VideoPresets,
-  VideoQuality,
 } from 'livekit-client'
 import type {
   LocalTrackPublication,
@@ -44,7 +43,7 @@ import {
 import type { JoinInfo, RoomAttributes } from '../api/client'
 import ChatPanel from '../components/ChatPanel'
 import MediaEffectsPanel from '../components/MediaEffectsPanel'
-import MeetingTopBar, { type MeetingViewMode, type Quality } from '../components/MeetingTopBar'
+import MeetingTopBar, { type MeetingViewMode } from '../components/MeetingTopBar'
 import SubtitleBar from '../components/SubtitleBar'
 import SummaryPanel from '../components/SummaryPanel'
 import VideoTile from '../components/VideoTile'
@@ -66,12 +65,6 @@ import { SubtitleStore, type SubtitleLine } from '../sdk/subtitles'
 import { toOptions, useMediaDevices } from '../sdk/useDevices'
 import '../styles/EmceePage.css'
 import '../styles/VideoTile.css'
-
-const QUALITY_VALUE: Record<Quality, VideoQuality> = {
-  high: VideoQuality.HIGH,
-  medium: VideoQuality.MEDIUM,
-  low: VideoQuality.LOW,
-}
 
 const RESOLUTION_PRESET: Record<ResolutionKey, (typeof VideoPresets)['h1080']> = {
   '1080p': VideoPresets.h1080,
@@ -156,8 +149,6 @@ function AudioRenderer({ track }: { track: Track }) {
 export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: () => void }) {
   const { message } = App.useApp()
   const roomRef = useRef<Room | null>(null)
-  const videoPubsRef = useRef<Map<string, RemoteTrackPublication>>(new Map())
-  const qualityRef = useRef<Quality>('high')
   const cameraTrackRef = useRef<LocalVideoTrack | null>(null)
   const effectModeRef = useRef<BackgroundMode>('none')
   const effectImageRef = useRef('')
@@ -177,7 +168,6 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   const [unread, setUnread] = useState<Record<string, number>>({})
   const [panel, setPanel] = useState<'member' | 'chat' | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [quality, setQuality] = useState<Quality>('high')
   const [viewMode, setViewMode] = useState<MeetingViewMode>('grid')
   const [gridPage, setGridPage] = useState(0)
   const [isHost, setIsHost] = useState(join.is_host)
@@ -217,8 +207,9 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     const client = loadClientSettings()
     const preset = RESOLUTION_PRESET[client.maxResolution]
     const room = new Room({
-      adaptiveStream: client.adaptiveStream,
-      dynacast: client.videoSimulcast,
+      // 发布端同时推 3 档（360/720/采集档）；订阅端由 LiveKit 依据窗口大小与带宽自动选层
+      adaptiveStream: true,
+      dynacast: true,
       audioCaptureDefaults: device.micId ? { deviceId: { exact: device.micId } } : undefined,
       videoCaptureDefaults: {
         ...(device.cameraId ? { deviceId: { exact: device.cameraId } } : {}),
@@ -276,8 +267,6 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
           return
         }
         if (track.kind === Track.Kind.Video) {
-          videoPubsRef.current.set(participant.identity, publication)
-          publication.setVideoQuality(QUALITY_VALUE[qualityRef.current])
           upsert(participant.identity, {
             name: participant.name || participant.identity,
             userId: participantUserId(participant),
@@ -298,7 +287,6 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
         if (track.source === Track.Source.ScreenShare) {
           upsert(participant.identity, { screen: undefined })
         } else if (track.kind === Track.Kind.Video) {
-          videoPubsRef.current.delete(participant.identity)
           upsert(participant.identity, { camera: undefined, camOn: false })
         } else if (track.source === Track.Source.Microphone) {
           upsert(participant.identity, { audio: undefined, micOn: false })
@@ -335,7 +323,6 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     })
 
     room.on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
-      videoPubsRef.current.delete(participant.identity)
       setMembers((prev) => prev.filter((member) => member.identity !== participant.identity))
     })
 
@@ -543,7 +530,6 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     return () => {
       room.disconnect()
       roomRef.current = null
-      videoPubsRef.current.clear()
       subtitleStoreRef.current?.clear()
       if (effectImageRef.current) {
         URL.revokeObjectURL(effectImageRef.current)
@@ -561,14 +547,6 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   useEffect(() => {
     saveChatHistory(join.room_num, messages)
   }, [join.room_num, messages])
-
-  function changeQuality(next: Quality) {
-    setQuality(next)
-    qualityRef.current = next
-    for (const publication of videoPubsRef.current.values()) {
-      publication.setVideoQuality(QUALITY_VALUE[next])
-    }
-  }
 
   function changeNameTag(value: boolean) {
     setClientSettings(saveClientSettings({ showNameTag: value }))
@@ -927,8 +905,6 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
         elapsed={elapsed}
         memberCount={count}
         maxParticipants={join.max_participants}
-        quality={quality}
-        onQuality={changeQuality}
         viewMode={viewMode}
         onViewMode={setViewMode}
         connectionQuality={connectionQuality}

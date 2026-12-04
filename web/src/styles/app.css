@@ -127,6 +127,12 @@
 /* antd 弹层在玻璃主题下的补充（旧 theme 已把容器设为透明） */
 .glass-modal .ant-modal-content {
   color: var(--glass-ink);
+  background: rgb(18 20 26 / 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
+  backdrop-filter: blur(24px) saturate(130%);
+  border: 1px solid var(--glass-line);
+  border-radius: 22px;
+  box-shadow: var(--glass-shadow);
 }
 
 /* 移动 H5 适配：与桌面共用组件，窄屏重排。 */
@@ -374,4 +380,41 @@
 @media (max-width: 840px) {
   .dock { scrollbar-width: none; }
   .dock::-webkit-scrollbar { display: none; }
+}
+
+/* ---- 设置弹层：压缩分组间距，控件右对齐 ---- */
+.settings-modal .ant-modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.settings-modal .settings-section {
+  flex: none;
+  gap: 10px;
+}
+
+.settings-modal .settings-section h4 {
+  margin: 14px 0 0;
+}
+
+.settings-modal .settings-section:first-of-type h4 {
+  margin-top: 0;
+}
+
+.settings-modal .settings-row-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-modal .settings-row-inline > span {
+  font-size: 14px;
+  color: var(--glass-ink);
+}
+
+.settings-modal .identity-input .ant-input {
+  font-family: 'SF Mono', Menlo, Consolas, 'Courier New', monospace;
+  color: var(--glass-ink-2);
 }

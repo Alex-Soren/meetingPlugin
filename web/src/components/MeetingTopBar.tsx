@@ -6,13 +6,6 @@ import { avatarColor, avatarInitial } from '../sdk/profile'
 import '../styles/EmceePage.css'
 
 export type MeetingViewMode = 'grid' | 'speaker'
-export type Quality = 'high' | 'medium' | 'low'
-
-const QUALITY_LABEL: Record<Quality, string> = {
-  high: '1080p',
-  medium: '720p',
-  low: '360p',
-}
 
 const NET_LABEL: Record<string, string> = {
   excellent: '优良',
@@ -36,8 +29,6 @@ interface Props {
   elapsed: number
   memberCount: number
   maxParticipants: number
-  quality: Quality
-  onQuality: (value: Quality) => void
   viewMode: MeetingViewMode
   onViewMode: (value: MeetingViewMode) => void
   connectionQuality: string
@@ -50,8 +41,6 @@ export default function MeetingTopBar({
   elapsed,
   memberCount,
   maxParticipants,
-  quality,
-  onQuality,
   viewMode,
   onViewMode,
   connectionQuality,
@@ -86,19 +75,9 @@ export default function MeetingTopBar({
           演讲者
         </button>
       </div>
-      <select
-        className="mp-quality"
-        value={quality}
-        onChange={(event) => onQuality(event.target.value as Quality)}
-        aria-label="订阅画质"
-      >
-        {(Object.keys(QUALITY_LABEL) as Quality[]).map((key) => (
-          <option key={key} value={key}>
-            {QUALITY_LABEL[key]}
-          </option>
-        ))}
-      </select>
-      <span className="net">{NET_LABEL[connectionQuality] || status}</span>
+      <span className="net" title="根据网络与窗口自动切换订阅画质">
+        {NET_LABEL[connectionQuality] || status}
+      </span>
       <span className="mp-profile-chip" title={`${displayName} · ${join.user_id}`}>
         <Avatar size={24} style={{ background: avatarColor(join.identity) }}>
           {avatarInitial(displayName, join.user_id)}
