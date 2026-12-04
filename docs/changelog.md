@@ -20,7 +20,7 @@
 
 ## 2026-12-04 · 项目文档全面汉化
 
-**提交**：`d15e219`（docs: 全面汉化项目文档与接口说明）。
+**提交**：历史提交（docs: 全面汉化项目文档与接口说明）。
 
 **更新**：
 - 项目自有文档统一中文：README 的 “Quick Start” 改为“快速开始”，docs 内 “Phase” 改为“阶段”，契约/部署/提示词等英文模块名改为中文。
@@ -38,7 +38,7 @@
 
 ## 2026-12-04 · 补齐旧 MCS 收尾能力
 
-**提交**：`8f81e4b`（feat(mcs): 补齐关会收尾、重启对账与成员查询）。
+**提交**：历史提交（feat(mcs): 补齐关会收尾、重启对账与成员查询）。
 
 **更新**：
 - `closeRoom` 成功后后台执行 `DELETE /v1/jobs/{room}` 停字幕，再 `POST /v1/summary/{room}` 立即生成纪要；无转写 404 忽略，重复触发按房间去重。
@@ -56,7 +56,7 @@
 
 ## 2026-12-04 · 设备检测状态机下沉 SDK
 
-**提交**：`20c8d24`（refactor(web): 设备检测接入 SDK 状态机）。
+**提交**：历史提交（refactor(web): 设备检测接入 SDK 状态机）。
 
 **更新**：
 - 新增 `web/src/sdk/deviceTester.ts`：吸收旧 LAVDD 的 `Idle → Starting → Testing` 状态机，统一管理摄像头/麦克风/扬声器测试；开始前同步占用，停止/卸载后递增 token，迟到的 `getUserMedia` 结果会立即释放轨道。
@@ -73,7 +73,7 @@
 
 ## 2026-12-04 · 设置弹层与自动画质修正
 
-**提交**：`5ad0535`（fix(web): 收紧设置弹层并改为自动订阅画质）。
+**提交**：历史提交（fix(web): 收紧设置弹层并改为自动订阅画质）。
 
 **更新**：
 - 设置弹层：`.settings-section` 不再按剩余高度拉伸；入会偏好改为“左标签 + 右开关”单行；弹层正文可滚动，`ant-modal-content` 补深色玻璃底与模糊，避免首页内容透出；身份 ID 使用等宽字体，复制改为按钮。
@@ -89,7 +89,7 @@
 
 ## 2026-12-04 · 会中 UI 全量还原（身份/瓦片/聊天/首页）
 
-**提交**：`8c9af3d`（feat(meeting): 还原会中 UI 与昵称头像体系）。
+**提交**：历史提交（feat(meeting): 还原会中 UI 与昵称头像体系）。
 
 **更新**：
 - 修复根因：`.tile-grid > div { display: contents }` 要求瓦片 wrapper，`Meeting.tsx` 恢复包装层；移除取最低 simulcast 层的错误统计徽标，顶栏会议号/名称恢复可见。
@@ -111,7 +111,7 @@
 
 ## 2026-12-03 · 阶段 4 SFU 池 + 预约会议 + 三端运维物料
 
-**提交**：`90f7a24`（fix(stt): 就绪字幕纪要运行依赖与超时容错）、`9215855`（feat(meeting): 完成 SFU 池调度、预约会议与成员控制）、`5c1c2c0`（feat(deploy): 补齐 STT 镜像、K8s/Prometheus 与 Tauri 壳物料）。
+**提交**：历史提交（fix(stt): 就绪字幕纪要运行依赖与超时容错）、历史提交（feat(meeting): 完成 SFU 池调度、预约会议与成员控制）、历史提交（feat(deploy): 补齐 STT 镜像、K8s/Prometheus 与 Tauri 壳物料）。
 
 **更新**：
 - SFU 池：新增 `NodeRegistry` 周期性拉取官方 `RoomService.ListRooms`（房间/参与者/发布者数），按容量归一化计算负载并标记 offline；`scheduler` 支持 `balanced`/`concentrated`、draining 排除、预估人数容量匹配；新增 `/sfu/nodes`、`/sfu/drain`。
@@ -136,7 +136,7 @@
 
 ## 2026-12-03 · 阶段 5 字幕与纪要
 
-**提交**：`cf911e2`（feat(stt): 实现 阶段 5 字幕与 AI 纪要）、`095021f`（fix(stt): 字幕启停先保证 worker 与房间状态一致）、`f45cb51`（fix(stt): worker 隔离到 18090 并禁用本地代理）。
+**提交**：历史提交（feat(stt): 实现 阶段 5 字幕与 AI 纪要）、历史提交（fix(stt): 字幕启停先保证 worker 与房间状态一致）、历史提交（fix(stt): worker 隔离到 18090 并禁用本地代理）。
 
 **更新**：
 - STT worker：移植旧工程的 FunASR/sherpa 引擎、600ms 流式断句、ct-punc、隐藏参与者订阅、transcription 发布、Redis sink；同库双入口，`poetry run meeting stt` 启动控制面 :18090（`/v1/jobs`、`/v1/summary`）。
@@ -155,7 +155,7 @@
 
 ## 2026-12-03 · 阶段 3 第二批：旧 UI 移植 + 设备检测 + 虚拟背景
 
-**提交**：`b6225af`（feat(web): 移植旧版玻璃 UI，新增设备检测与虚拟背景）。
+**提交**：历史提交（feat(web): 移植旧版玻璃 UI，新增设备检测与虚拟背景）。
 
 **更新**：
 - 前端移植旧 demo 的液态玻璃设计系统与首页/会中页布局：`glass.css`、`index.css`、`JoinMeetingPage.css`、`EmceePage.css`、`VideoTile.css`、`SettingsModal.css`、`DeviceCheck.css`、`MediaEffectsPanel.css` 与壁纸；antd 深色玻璃主题（`theme/tokens`）。
@@ -176,7 +176,7 @@
 
 ## 2026-12-03 · 阶段 3 核心交互（第一批）
 
-**提交**：`16d69dc`（feat(meeting): 阶段 3 核心交互与三路画质选择）。
+**提交**：历史提交（feat(meeting): 阶段 3 核心交互与三路画质选择）。
 
 **更新**：
 - MCS：新增 `/room/transferHost`、`/room/muteAll`、`/room/removeParticipant`（主持人校验，DB 与 LiveKit attributes 同步）；livekit 封装补充静音麦克风/移除成员。
@@ -196,7 +196,7 @@
 
 ## 2026-12-03 · 视频清晰度与本机原生 LiveKit
 
-**提交**：`02d954e`（fix(web): 提升远端画质并支持本机原生 LiveKit 调试）。
+**提交**：历史提交（fix(web): 提升远端画质并支持本机原生 LiveKit 调试）。
 
 **更新**：
 - 前端：采集钉 1080p，simulcast 360/720/1080，订阅端强制 `VideoQuality.HIGH`，`adaptiveStream=false`、`degradationPreference=maintain-resolution`；每路视频显示实际分辨率/丢包/发送端限制原因。
@@ -214,7 +214,7 @@
 
 ## 2026-12-03 · 阶段 2 会议核心
 
-**提交**：`0df6f75`（feat(mcs): 实现 阶段 2 会议核心）。
+**提交**：历史提交（feat(mcs): 实现 阶段 2 会议核心）。
 
 **更新**：
 - MCS：实现 `fastRoom/joinRoom/closeRoom/roomInfo`、JWT 鉴权（`/auth/token` + CLI `create-user`）、官方 webhook 验签与事件处理；`livekit` 服务封装（create/delete/list/update attributes）；主持人掉线转交。
@@ -237,7 +237,7 @@
 
 ## 2026-12-03 · 阶段 1 工程框架搭建
 
-**提交**：`2877f82`（feat(framework): 初始化 meetingPlugin 工程框架与验收体系）。
+**提交**：历史提交（feat(framework): 初始化 meetingPlugin 工程框架与验收体系）。
 
 **更新**：
 - 新建独立项目 `meetingPlugin`，Python 3.13 + FastAPI + Pydantic v2 + SQLAlchemy 2.x + Alembic + Poetry + Typer，镜像 tms 的工程约定。
