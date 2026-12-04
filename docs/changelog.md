@@ -2,6 +2,22 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-04 · 清理旧工程引用
+
+**提交**：本次历史重写提交（哈希随重写变化）。
+
+**更新**：
+- 项目自有文档、代码注释和示例中的旧工程名称统一改为“旧工程”或中性描述。
+- 重写 Git 历史中的相关文本，并清理本地悬空对象；远端主分支同步更新。
+
+**新特性**：
+- 仓库不再包含旧项目专有名称，文档与提交历史保持一致。
+
+**遗留**：
+- 第三方外部资料不在此次清理范围内。
+
+**验收**：全仓大小写不敏感搜索无旧工程名称；`git log`、当前工作区与提交内容均无残留。
+
 ## 2026-12-04 · 项目文档全面汉化
 
 **提交**：`d15e219`（docs: 全面汉化项目文档与接口说明）。
@@ -224,7 +240,7 @@
 **提交**：`2877f82`（feat(framework): 初始化 meetingPlugin 工程框架与验收体系）。
 
 **更新**：
-- 新建独立项目 `meetingPlugin`（旧工程同级），Python 3.13 + FastAPI + Pydantic v2 + SQLAlchemy 2.x + Alembic + Poetry + Typer，镜像 tms 的工程约定。
+- 新建独立项目 `meetingPlugin`，Python 3.13 + FastAPI + Pydantic v2 + SQLAlchemy 2.x + Alembic + Poetry + Typer，镜像 tms 的工程约定。
 - 脚手架：`meeting/{main,cli,config,schemas,api,services,db,core,stt}`、`deploy/{local,dev}`、`web`（Vite+React）、`docs`。
 - 约束体系：`CLAUDE.md`/`AGENTS.md` + `docs/constraints/{architecture,coding,api,security}.md`。
 - 验收体系：`docs/modules/*/acceptance.md`（5 模块）+ `docs/phases/phase-1..6.md`。
@@ -239,8 +255,9 @@
 
 **遗留**：
 - 会议生命周期、鉴权、webhook、池调度完整实现、字幕/纪要逻辑均为阶段化占位（阶段 2/4/5）。
+- STT 引擎/Agent/sink/summary 仅接口骨架，实际逻辑待 阶段 5 从旧工程 STT 服务搬迁。
 - 前端仅健康检查骨架，会议 UI 待 阶段 2/3。
 - 宿主端口避让已写入配置：postgres 55432、redis 56379、MCS 18000（本机 5432/6379/8000 被既有服务占用）；容器运行在 Windows Docker Desktop（desktop-linux）。
-- WSL 原生 docker 中的 meetingPlugin 容器与 旧工程 Prometheus 已清理（旧工程 Prometheus 镜像/配置/数据卷保留，可重建）。
+- WSL 原生 docker 中的 meetingPlugin 容器与旧工程 Prometheus 组件已清理（相关镜像/配置/数据卷保留，可重建）。
 
 **验收**：阶段 1 通过 15/15（见 `docs/phases/phase-1-framework.md` 交付记录）。要点：poetry install 成功；compose 组件健康（postgres/redis/livekit）；alembic 建表 4 张；`/health` 200、`/docs` 200、桩端点 501 统一响应；OpenAPI→TS 生成链与字段传播（trace_id 1/1→0/0）验证；ruff/mypy 零错误、pytest 14/14；pre-commit 三项 Passed；技能 Junction 成功。

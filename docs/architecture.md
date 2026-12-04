@@ -101,10 +101,6 @@ schemas ──FastAPI──▶ /openapi.json ──meeting export-openapi──�
 - LiveKit：单 UDP mux `udp_port: 7882` + `node_ip` 设为客户端可达宿主 IP。
 - 多机：K8s + Helm（阶段 6）。
 
-## 10. 从 旧工程复用 / 丢弃
-
-| 复用 | 丢弃 |
-|---|---|
 
 ## 11. 阶段路线
 
