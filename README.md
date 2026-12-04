@@ -14,6 +14,15 @@
 | 前端 | React 18 · 官方 livekit-client · @livekit/track-processors · Tauri 壳 |
 | 部署 | Docker Compose（单机） / K8s（可选）· 官方 livekit / redis / postgres / ollama 镜像 |
 
+## 预览
+
+<p align="center">
+  <img src="docs/assets/preview-meeting.jpg" alt="会中实时字幕" width="49%" />
+  <img src="docs/assets/preview-home-summary.jpg" alt="首页历史纪要" width="49%" />
+</p>
+
+<p align="center">左：会中实时字幕；右：首页历史纪要（已结束会议）</p>
+
 ## 快速开始
 
 ```bash

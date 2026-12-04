@@ -11,6 +11,7 @@
 - `RoomInfo` 增加 `has_summary`：列表/单查询批量检查 Redis `rtc-summary-<room>`；首页仅对已生成纪要的已结束会议显示「纪要」按钮。
 - 当日会议列表按开始时间倒序；`SummaryPanel` 增加 `session/host/public` 三种模式，public 模式只展示、不显示「生成纪要」。
 - OpenAPI 与 `web/src/api/schema.d.ts` 重新生成；安全/API 约束与 MCS 设计文档补充公开接口的 demo 例外说明。
+- README 顶部新增会中字幕与首页纪要两张预览图（`docs/assets/`），便于直接查看界面。
 
 **新特性**：
 - demo 首页任何访问者都能查看已结束会议纪要，不再依赖本机 host token。
