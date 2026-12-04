@@ -18,8 +18,10 @@ from meeting.schemas.room import (
     MuteParticipantParams,
     RemoveParticipantParams,
     RenameParticipantParams,
+    RoomAttributes,
     RoomInfo,
     ScheduleRoomParams,
+    UpdateRoomAttributesParams,
     UpdateScheduleParams,
 )
 from meeting.services import room as room_service
@@ -89,9 +91,9 @@ async def schedule_room(
 
 @router.get("/rooms", response_model=MeetingResponse[list[RoomInfo]])
 async def list_rooms(
-    user_id: str = "", session: AsyncSession = Depends(get_session)
+    user_id: str = "", include_ended: bool = False, session: AsyncSession = Depends(get_session)
 ) -> MeetingResponse[list[RoomInfo]]:
-    rooms = await room_service.list_rooms(session, user_id)
+    rooms = await room_service.list_rooms(session, user_id, include_ended)
     return MeetingResponse(data=rooms)
 
 
@@ -125,3 +127,11 @@ async def rename_participant(
 ) -> MeetingResponse[dict[str, bool]]:
     renamed = await room_service.rename_participant(session, params)
     return MeetingResponse(data={"renamed": renamed})
+
+
+@router.post("/updateRoomAttributes", response_model=MeetingResponse[RoomAttributes])
+async def update_room_attributes(
+    params: UpdateRoomAttributesParams, session: AsyncSession = Depends(get_session)
+) -> MeetingResponse[RoomAttributes]:
+    attributes = await room_service.update_room_attributes(session, params)
+    return MeetingResponse(data=attributes)

@@ -22,6 +22,7 @@ class Meeting(Base, TimestampMixin):
     attributes: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     status: Mapped[int] = mapped_column(Integer, default=0, index=True)  # 0未开始 1进行中 2已结束
     creator_id: Mapped[str] = mapped_column(String(64), default="", index=True)
+    creator_name: Mapped[str] = mapped_column(String(128), default="")
     sfu_id: Mapped[str] = mapped_column(String(64), default="", index=True)
     scheduled_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     scheduled_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

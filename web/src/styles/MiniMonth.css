@@ -1,0 +1,96 @@
+/* 月历(首页左栏常驻面板) */
+
+.mini-month { width: 100%; }
+
+.mini-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.mini-month-head b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--glass-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mini-month-head .ant-btn { color: var(--glass-ink-2); }
+.mini-month-head .ant-btn:hover { color: var(--glass-ink); background: rgb(255 255 255 / 0.08) !important; }
+
+.mini-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.mini-month-wd {
+  text-align: center;
+  font-size: 12px;
+  color: var(--glass-ink-3);
+  padding: 6px 0 4px;
+}
+
+.mini-month-day {
+  position: relative;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--glass-ink);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+}
+.mini-month-day:hover { background: rgb(255 255 255 / 0.1); }
+.mini-month-day:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: -2px; }
+/* 不属于当前月的日期: 仍可点, 只是退一档 */
+.mini-month-day.is-out { color: var(--glass-ink-3); }
+/* 今天(未被选中时): 强调色数字 + 细描边 */
+.mini-month-day.is-today {
+  font-weight: 700;
+  color: var(--accent-hover);
+  box-shadow: inset 0 0 0 1px rgb(20 179 161 / 0.6);
+}
+/* 选中: 强调色实底 + 白字(同色相不要叠加, 否则看不清) */
+.mini-month-day.is-sel {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgb(14 159 143 / 0.32);
+}
+.mini-month-day.is-sel:hover { background: var(--accent-hover); }
+
+/* 有会议的日期: 数字下方一个小点 */
+.mini-month-dot {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent-hover);
+  transform: translateX(-50%);
+}
+.mini-month-day.is-sel .mini-month-dot { background: #fff; }
+/* 只有已结束会议的日期: 灰点 */
+.mini-month-dot.is-past { background: var(--glass-ink-3); }
+
+/* 图例: 说明两种点的含义 */
+.mini-month-legend {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--glass-ink-3);
+}
+.mini-month-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mini-month-legend i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-hover);
+}
+.mini-month-legend i.is-past { background: var(--glass-ink-3); }

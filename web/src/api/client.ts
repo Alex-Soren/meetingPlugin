@@ -10,6 +10,9 @@ export type JoinInfo = components['schemas']['JoinInfo']
 export type RoomInfo = components['schemas']['RoomInfo']
 export type SummaryResult = components['schemas']['SummaryResult']
 export type ScheduleRoomParams = components['schemas']['ScheduleRoomParams']
+export type UpdateScheduleParams = components['schemas']['UpdateScheduleParams']
+export type UpdateRoomAttributesParams = components['schemas']['UpdateRoomAttributesParams']
+export type RoomAttributes = components['schemas']['RoomAttributes']
 
 interface Envelope<T> {
   code: number
@@ -55,6 +58,7 @@ export async function createRoom(params: Partial<CreateRoomParams>): Promise<Joi
     password: '',
     max_participants: 0,
     creator_id: '',
+    creator_name: '',
     allow_join_before_host: true,
     ...params,
   }
@@ -161,6 +165,7 @@ export async function scheduleRoom(
     name: '',
     password: '',
     creator_id: '',
+    creator_name: '',
     scheduled_end: null,
     max_participants: 0,
     allow_join_before_host: true,
@@ -170,10 +175,21 @@ export async function scheduleRoom(
   return request<RoomInfo>('/mcs-api/room/scheduleRoom', jsonPost(payload))
 }
 
-export async function listRooms(userId = ''): Promise<RoomInfo[]> {
-  return request<RoomInfo[]>(
-    `/mcs-api/room/rooms?user_id=${encodeURIComponent(userId)}`,
-  )
+export async function updateScheduledRoom(
+  params: Partial<UpdateScheduleParams> & { room_num: string; user_id: string },
+): Promise<RoomInfo> {
+  return request<RoomInfo>('/mcs-api/room/updateScheduledRoom', jsonPost(params))
+}
+
+export async function listRooms(userId = '', includeEnded = false): Promise<RoomInfo[]> {
+  const query = new URLSearchParams({ user_id: userId, include_ended: String(includeEnded) })
+  return request<RoomInfo[]>(`/mcs-api/room/rooms?${query.toString()}`)
+}
+
+export async function updateRoomAttributes(
+  params: UpdateRoomAttributesParams,
+): Promise<RoomAttributes> {
+  return request<RoomAttributes>('/mcs-api/room/updateRoomAttributes', jsonPost(params))
 }
 
 export async function cancelScheduledRoom(roomNum: string, userId: string): Promise<void> {

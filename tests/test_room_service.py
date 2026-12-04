@@ -21,6 +21,7 @@ from meeting.schemas.room import (
     RemoveParticipantParams,
     RenameParticipantParams,
     ScheduleRoomParams,
+    UpdateRoomAttributesParams,
 )
 from meeting.services import livekit as livekit_service
 from meeting.services import room as room_service
@@ -29,6 +30,7 @@ from meeting.services import room as room_service
 def _participant(identity: str, hidden: bool = False) -> Any:
     return SimpleNamespace(
         identity=identity,
+        name=identity,
         permission=SimpleNamespace(hidden=hidden),
         joined_at_ms=0,
         joined_at=0,
@@ -45,6 +47,7 @@ def fake_livekit(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
         "removed": [],
         "renamed": [],
         "participants": [],
+        "metadata": [],
     }
 
     async def create_room(node: object, name: str, **kwargs: object) -> None:
@@ -68,6 +71,9 @@ def fake_livekit(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
     async def update_participant_name(node: object, room: str, identity: str, name: str) -> None:
         calls["renamed"].append((identity, name))
 
+    async def update_room_metadata(node: object, room: str, value: str) -> None:
+        calls["metadata"].append((room, value))
+
     monkeypatch.setattr(livekit_service, "create_room", create_room)
     monkeypatch.setattr(livekit_service, "delete_room", delete_room)
     monkeypatch.setattr(livekit_service, "list_participants", list_participants)
@@ -75,13 +81,17 @@ def fake_livekit(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
     monkeypatch.setattr(livekit_service, "mute_participant_mic", mute_participant_mic)
     monkeypatch.setattr(livekit_service, "remove_participant", remove_participant)
     monkeypatch.setattr(livekit_service, "update_participant_name", update_participant_name)
+    monkeypatch.setattr(livekit_service, "update_room_metadata", update_room_metadata)
     return calls
 
 
 async def test_create_and_join(session: AsyncSession, fake_livekit: dict[str, list[Any]]) -> None:
-    info = await room_service.create_room(session, CreateRoomParams(name="demo", creator_id="alice"))
+    info = await room_service.create_room(
+        session, CreateRoomParams(name="demo", creator_id="alice", creator_name="张三")
+    )
     assert info.is_host is True
     assert info.room_num
+    assert info.user_name == "张三"
     assert info.token.count(".") == 2
     assert info.sfu_ws_url == "ws://localhost:7880"
 
@@ -89,16 +99,27 @@ async def test_create_and_join(session: AsyncSession, fake_livekit: dict[str, li
     assert row is not None
     assert row.sfu_id == "sfu-test"
     assert row.status == 1
+    assert row.creator_name == "张三"
 
-    member = await room_service.join_room(session, JoinRoomParams(room_num=info.room_num, user_id="bob"))
+    member = await room_service.join_room(
+        session, JoinRoomParams(room_num=info.room_num, user_id="bob", user_name="李四")
+    )
     assert member.is_host is False
+    assert member.user_name == "李四"
     host = await room_service.join_room(session, JoinRoomParams(room_num=info.room_num, user_id="alice"))
     assert host.is_host is True
     assert fake_livekit["created"] == [info.room_num]
 
+    room = await room_service.get_room(session, info.room_num)
+    assert room.creator_name == "张三"
+    assert room.has_password is False
+    assert room.max_participants == info.max_participants
+
 
 async def test_join_password_guard(session: AsyncSession) -> None:
     info = await room_service.create_room(session, CreateRoomParams(creator_id="alice", password="pw"))
+    room = await room_service.get_room(session, info.room_num)
+    assert room.has_password is True
     with pytest.raises(ForbiddenError):
         await room_service.join_room(
             session,
@@ -240,3 +261,41 @@ async def test_mute_and_rename_participant(session: AsyncSession, fake_livekit: 
     )
     assert renamed is True
     assert fake_livekit["renamed"] == [("bob", "鲍勃")]
+
+
+async def test_update_room_attributes_host_only(session: AsyncSession, fake_livekit: dict[str, list[Any]]) -> None:
+    info = await room_service.create_room(session, CreateRoomParams(creator_id="alice"))
+
+    with pytest.raises(ForbiddenError):
+        await room_service.update_room_attributes(
+            session,
+            UpdateRoomAttributesParams(room_num=info.room_num, user_id="bob", allow_mem_open_cam=False),
+        )
+
+    attributes = await room_service.update_room_attributes(
+        session,
+        UpdateRoomAttributesParams(
+            room_num=info.room_num,
+            user_id="alice",
+            allow_mem_open_cam=False,
+            allow_mem_share_screen=False,
+        ),
+    )
+    assert attributes.allow_mem_open_cam is False
+    assert attributes.allow_mem_share_screen is False
+    assert attributes.allow_mem_open_mic is True
+    assert fake_livekit["metadata"], "room metadata should be updated"
+    assert '"allow_mem_open_cam": false' in fake_livekit["metadata"][-1][1]
+
+
+async def test_list_rooms_can_include_ended(session: AsyncSession, fake_livekit: dict[str, list[Any]]) -> None:
+    info = await room_service.create_room(session, CreateRoomParams(creator_id="alice"))
+    await room_service.close_room(session, CloseRoomParams(room_num=info.room_num, user_id="alice"))
+
+    active_only = await room_service.list_rooms(session, "alice")
+    assert all(room.room_num != info.room_num for room in active_only)
+
+    history = await room_service.list_rooms(session, "alice", include_ended=True)
+    ended = next(room for room in history if room.room_num == info.room_num)
+    assert ended.status == 2
+    assert ended.creator_id == "alice"

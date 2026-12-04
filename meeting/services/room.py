@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import secrets
 from datetime import UTC, datetime
 from typing import Any
@@ -26,11 +27,14 @@ from meeting.schemas.room import (
     RoomAttributes,
     RoomInfo,
     ScheduleRoomParams,
+    UpdateRoomAttributesParams,
     UpdateScheduleParams,
 )
 from meeting.services import livekit as livekit_service
 from meeting.services.registry import get_registry
 from meeting.services.scheduler import select_node
+
+logger = logging.getLogger(__name__)
 
 
 def _gen_room_num(digits: int) -> str:
@@ -74,6 +78,7 @@ async def create_room(session: AsyncSession, params: CreateRoomParams) -> JoinIn
 
     room_num = await _pick_room_num(session)
     creator_id = params.creator_id or f"user-{secrets.token_hex(4)}"
+    creator_name = params.creator_name.strip()
     attributes = params.attributes
     max_participants = params.max_participants or settings.room.max_participants
 
@@ -94,6 +99,7 @@ async def create_room(session: AsyncSession, params: CreateRoomParams) -> JoinIn
         attributes=attributes.model_dump(),
         status=1,
         creator_id=creator_id,
+        creator_name=creator_name,
         sfu_id=node.name,
         scheduled_start=params.scheduled_start,
         scheduled_end=params.scheduled_end,
@@ -104,16 +110,25 @@ async def create_room(session: AsyncSession, params: CreateRoomParams) -> JoinIn
     await session.commit()
     await session.refresh(meeting)
 
-    token = livekit_service.build_join_token(room_num, creator_id, is_host=True, attributes={"isHost": "true"})
+    token = livekit_service.build_join_token(
+        room_num,
+        creator_id,
+        name=creator_name,
+        is_host=True,
+        attributes={"isHost": "true", "userId": creator_id},
+    )
     return JoinInfo(
         room_num=room_num,
         room_name=meeting.name,
         identity=creator_id,
         user_id=creator_id,
+        user_name=creator_name,
         sfu_ws_url=node.ws_url,
         token=token,
         attributes=attributes,
         is_host=True,
+        max_participants=max_participants,
+        actual_start=meeting.actual_start,
     )
 
 
@@ -123,6 +138,8 @@ def _room_info(meeting: Meeting) -> RoomInfo:
         name=meeting.name,
         status=meeting.status,
         creator_id=meeting.creator_id,
+        creator_name=meeting.creator_name,
+        has_password=bool(meeting.password),
         sfu_id=meeting.sfu_id,
         max_participants=meeting.max_participants,
         attributes=_room_attributes(meeting),
@@ -178,6 +195,7 @@ async def _ensure_started(session: AsyncSession, meeting: Meeting) -> None:
 async def schedule_room(session: AsyncSession, params: ScheduleRoomParams) -> RoomInfo:
     room_num = await _pick_room_num(session)
     creator_id = params.creator_id or f"user-{secrets.token_hex(4)}"
+    creator_name = params.creator_name.strip()
     meeting = Meeting(
         room_num=room_num,
         name=params.name,
@@ -186,6 +204,7 @@ async def schedule_room(session: AsyncSession, params: ScheduleRoomParams) -> Ro
         attributes=params.attributes.model_dump(),
         status=0,
         creator_id=creator_id,
+        creator_name=creator_name,
         sfu_id="",
         scheduled_start=params.scheduled_start,
         scheduled_end=params.scheduled_end,
@@ -197,8 +216,10 @@ async def schedule_room(session: AsyncSession, params: ScheduleRoomParams) -> Ro
     return _room_info(meeting)
 
 
-async def list_rooms(session: AsyncSession, user_id: str = "") -> list[RoomInfo]:
-    statement = select(Meeting).where(Meeting.status != 2)
+async def list_rooms(session: AsyncSession, user_id: str = "", include_ended: bool = False) -> list[RoomInfo]:
+    statement = select(Meeting)
+    if not include_ended:
+        statement = statement.where(Meeting.status != 2)
     if user_id:
         statement = statement.where(Meeting.creator_id == user_id)
     meetings = await session.scalars(statement.order_by(Meeting.id.desc()))
@@ -242,21 +263,29 @@ async def join_room(session: AsyncSession, params: JoinRoomParams) -> JoinInfo:
     await _ensure_started(session, meeting)
     node = _node(meeting.sfu_id)
     is_host = bool(params.user_id) and params.user_id == meeting.creator_id
+    user_name = params.user_name.strip()
+    attributes = {"userId": params.user_id}
+    if is_host:
+        attributes["isHost"] = "true"
     token = livekit_service.build_join_token(
         meeting.room_num,
         params.user_id,
+        name=user_name,
         is_host=is_host,
-        attributes={"isHost": "true"} if is_host else None,
+        attributes=attributes,
     )
     return JoinInfo(
         room_num=meeting.room_num,
         room_name=meeting.name,
         identity=params.user_id,
         user_id=params.user_id,
+        user_name=user_name,
         sfu_ws_url=node.ws_url,
         token=token,
         attributes=_room_attributes(meeting),
         is_host=is_host,
+        max_participants=meeting.max_participants,
+        actual_start=meeting.actual_start,
     )
 
 
@@ -316,6 +345,7 @@ async def transfer_host(session: AsyncSession, room_num: str) -> str | None:
     new_host = min(candidates, key=lambda p: p.joined_at_ms or p.joined_at or 0)
     await livekit_service.update_participant_attributes(node, room_num, new_host.identity, {"isHost": "true"})
     meeting.creator_id = new_host.identity
+    meeting.creator_name = new_host.name or meeting.creator_name
     await session.commit()
     return new_host.identity
 
@@ -348,11 +378,46 @@ async def rename_participant(session: AsyncSession, params: RenameParticipantPar
         raise ConflictError("name is required")
     node = _node(meeting.sfu_id)
     await livekit_service.update_participant_name(node, meeting.room_num, params.target_id, name)
+    if params.target_id == meeting.creator_id:
+        meeting.creator_name = name
+        await session.commit()
     return True
 
 
 def room_attributes_dict(meeting: Meeting) -> dict[str, Any]:
     return _room_attributes(meeting).model_dump()
+
+
+async def update_room_attributes(session: AsyncSession, params: UpdateRoomAttributesParams) -> RoomAttributes:
+    """主持人更新房间级权限，并同步到 LiveKit room metadata。"""
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == params.room_num))
+    if meeting is None:
+        raise NotFoundError("room not found")
+    _require_host(meeting, params.user_id)
+
+    values = _room_attributes(meeting).model_dump()
+    for field in (
+        "allow_mem_rename",
+        "allow_mem_open_cam",
+        "allow_mem_open_mic",
+        "allow_mem_share_screen",
+    ):
+        value = getattr(params, field)
+        if value is not None:
+            values[field] = value
+    meeting.attributes = values
+    await session.commit()
+
+    if meeting.sfu_id:
+        node = livekit_service.find_node(meeting.sfu_id)
+        if node is not None:
+            try:
+                await livekit_service.update_room_metadata(
+                    node, meeting.room_num, livekit_service.room_metadata(values)
+                )
+            except Exception:  # noqa: BLE001 - 房间可能刚被回收，DB 权限已生效
+                logger.warning("update room attributes metadata failed room=%s", meeting.room_num)
+    return RoomAttributes.model_validate(values)
 
 
 def _require_host(meeting: Meeting, user_id: str) -> None:
@@ -370,6 +435,13 @@ async def transfer_host_to(session: AsyncSession, params: HostTransferParams) ->
         return True
 
     node = _node(meeting.sfu_id)
+    target_name = ""
+    try:
+        participants = await livekit_service.list_participants(node, meeting.room_num)
+        target = next((item for item in participants if item.identity == params.target_id), None)
+        target_name = target.name if target is not None else ""
+    except Exception:  # noqa: BLE001 - 名称同步失败不影响主持权移交
+        target_name = ""
     try:
         await livekit_service.update_participant_attributes(
             node, meeting.room_num, params.target_id, {"isHost": "true"}
@@ -379,6 +451,8 @@ async def transfer_host_to(session: AsyncSession, params: HostTransferParams) ->
         raise NotFoundError("target participant not found") from exc
 
     meeting.creator_id = params.target_id
+    if target_name:
+        meeting.creator_name = target_name
     await session.commit()
     return True
 

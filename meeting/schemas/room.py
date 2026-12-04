@@ -24,6 +24,7 @@ class CreateRoomParams(BaseModel):
     password: str = ""
     max_participants: int = 0
     creator_id: str = ""
+    creator_name: str = ""
     scheduled_start: datetime | None = None
     scheduled_end: datetime | None = None
     allow_join_before_host: bool = True
@@ -33,6 +34,7 @@ class CreateRoomParams(BaseModel):
 class JoinRoomParams(BaseModel):
     room_num: str
     user_id: str
+    user_name: str = ""
     password: str = ""
 
 
@@ -43,10 +45,13 @@ class JoinInfo(BaseModel):
     room_name: str = ""
     identity: str
     user_id: str
+    user_name: str = ""
     sfu_ws_url: str
     token: str
     attributes: RoomAttributes
     is_host: bool = False
+    max_participants: int = 0
+    actual_start: datetime | None = None
 
 
 class RoomInfo(BaseModel):
@@ -54,6 +59,8 @@ class RoomInfo(BaseModel):
     name: str = ""
     status: int = 0
     creator_id: str = ""
+    creator_name: str = ""
+    has_password: bool = False
     sfu_id: str = ""
     max_participants: int = 0
     attributes: RoomAttributes = Field(default_factory=RoomAttributes)
@@ -68,6 +75,7 @@ class ScheduleRoomParams(BaseModel):
     name: str = ""
     password: str = ""
     creator_id: str = ""
+    creator_name: str = ""
     scheduled_start: datetime
     scheduled_end: datetime | None = None
     max_participants: int = 0
@@ -121,3 +129,14 @@ class RenameParticipantParams(BaseModel):
     user_id: str
     target_id: str
     name: str
+
+
+class UpdateRoomAttributesParams(BaseModel):
+    """主持人会控：仅更新房间级权限，不影响已有媒体。"""
+
+    room_num: str
+    user_id: str
+    allow_mem_rename: bool | None = None
+    allow_mem_open_cam: bool | None = None
+    allow_mem_open_mic: bool | None = None
+    allow_mem_share_screen: bool | None = None

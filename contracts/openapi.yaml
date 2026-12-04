@@ -276,6 +276,13 @@ paths:
           type: string
           default: ''
           title: User Id
+      - name: include_ended
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Ended
       responses:
         '200':
           description: Successful Response
@@ -383,6 +390,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeetingResponse_dict_str__bool__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/updateRoomAttributes:
+    post:
+      tags:
+      - room
+      summary: Update Room Attributes
+      operationId: update_room_attributes_mcs_api_room_updateRoomAttributes_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoomAttributesParams'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_RoomAttributes_'
         '422':
           description: Validation Error
           content:
@@ -627,6 +659,10 @@ components:
           type: string
           title: Creator Id
           default: ''
+        creator_name:
+          type: string
+          title: Creator Name
+          default: ''
         scheduled_start:
           anyOf:
           - type: string
@@ -715,6 +751,10 @@ components:
         user_id:
           type: string
           title: User Id
+        user_name:
+          type: string
+          title: User Name
+          default: ''
         sfu_ws_url:
           type: string
           title: Sfu Ws Url
@@ -727,6 +767,16 @@ components:
           type: boolean
           title: Is Host
           default: false
+        max_participants:
+          type: integer
+          title: Max Participants
+          default: 0
+        actual_start:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Actual Start
       type: object
       required:
       - room_num
@@ -745,6 +795,10 @@ components:
         user_id:
           type: string
           title: User Id
+        user_name:
+          type: string
+          title: User Name
+          default: ''
         password:
           type: string
           title: Password
@@ -794,6 +848,26 @@ components:
           - type: 'null'
       type: object
       title: MeetingResponse[JoinInfo]
+    MeetingResponse_RoomAttributes_:
+      properties:
+        code:
+          type: integer
+          title: Code
+          default: 0
+        success:
+          type: boolean
+          title: Success
+          default: true
+        msg:
+          type: string
+          title: Msg
+          default: ''
+        data:
+          anyOf:
+          - $ref: '#/components/schemas/RoomAttributes'
+          - type: 'null'
+      type: object
+      title: MeetingResponse[RoomAttributes]
     MeetingResponse_RoomInfo_:
       properties:
         code:
@@ -1088,6 +1162,14 @@ components:
           type: string
           title: Creator Id
           default: ''
+        creator_name:
+          type: string
+          title: Creator Name
+          default: ''
+        has_password:
+          type: boolean
+          title: Has Password
+          default: false
         sfu_id:
           type: string
           title: Sfu Id
@@ -1226,6 +1308,10 @@ components:
           type: string
           title: Creator Id
           default: ''
+        creator_name:
+          type: string
+          title: Creator Name
+          default: ''
         scheduled_start:
           type: string
           format: date-time
@@ -1332,6 +1418,40 @@ components:
       - access_token
       - expires_in
       title: TokenResponse
+    UpdateRoomAttributesParams:
+      properties:
+        room_num:
+          type: string
+          title: Room Num
+        user_id:
+          type: string
+          title: User Id
+        allow_mem_rename:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Allow Mem Rename
+        allow_mem_open_cam:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Allow Mem Open Cam
+        allow_mem_open_mic:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Allow Mem Open Mic
+        allow_mem_share_screen:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Allow Mem Share Screen
+      type: object
+      required:
+      - room_num
+      - user_id
+      title: UpdateRoomAttributesParams
+      description: 主持人会控：仅更新房间级权限，不影响已有媒体。
     UpdateScheduleParams:
       properties:
         room_num:

@@ -249,3 +249,129 @@
     flex-wrap: wrap;
   }
 }
+
+/* ---- 身份/顶栏补充（旧 demo 还原） ---- */
+.drawer.glass-regular {
+  /* .glass-regular 的 position: relative 会覆盖 .drawer 的 fixed，导致抽屉参与文档流 */
+  position: fixed;
+  /* 抽屉从顶栏下方开始，保证会议号/身份/布局切换始终可见 */
+  top: 74px;
+}
+
+@media (max-width: 840px) {
+  .drawer.glass-regular { top: auto; }
+}
+
+.dock.with-drawer {
+  /* 1280 宽度下把 Dock 让开右侧 300px 抽屉，避免遮住设置/离开 */
+  margin-right: 300px;
+}
+
+@media (max-width: 840px) {
+  .dock.with-drawer { margin-right: 0; }
+}
+
+.mp-topbar-meta {
+  flex: none;
+  font-size: 12px;
+  color: var(--glass-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-quality {
+  appearance: none;
+  border: 1px solid var(--glass-line);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--glass-ink);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.mp-profile-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  border: 1px solid var(--glass-line);
+  font-size: 12px;
+  color: var(--glass-ink);
+}
+.mp-profile-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-profile-id { color: var(--glass-ink-3); font-variant-numeric: tabular-nums; }
+
+/* ---- 首页表单 ---- */
+.mp-form-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--glass-ink-3);
+  font-weight: 400;
+}
+.mp-advanced {
+  border: 1px solid var(--glass-line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 2px 0 8px;
+}
+.mp-advanced summary {
+  cursor: pointer;
+  color: var(--glass-ink-2);
+  font-size: 13px;
+  user-select: none;
+}
+.mp-advanced[open] summary { margin-bottom: 8px; }
+.mp-form-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---- 设置 ---- */
+.settings-row-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---- 成员/会控 ---- */
+.mp-member-row { gap: 10px; align-items: center; }
+.mp-permission-list { width: 240px; display: flex; flex-direction: column; gap: 10px; }
+.mp-permission-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--glass-ink);
+}
+
+@media (max-width: 840px) {
+  .mp-topbar-meta, .mp-profile-id { display: none; }
+  .mp-profile-name { max-width: 72px; }
+}
+
+@media (max-width: 520px) {
+  .topbar .layout-switch,
+  .topbar .mp-quality,
+  .topbar .mp-topbar-meta,
+  .topbar .mp-profile-name,
+  .topbar .mp-profile-id {
+    display: none;
+  }
+
+  .topbar .net { margin-left: auto; font-size: 12px; }
+  .mp-profile-chip { padding: 3px; border: 0; background: transparent; }
+}
+
+@media (max-width: 840px) {
+  .dock { scrollbar-width: none; }
+  .dock::-webkit-scrollbar { display: none; }
+}

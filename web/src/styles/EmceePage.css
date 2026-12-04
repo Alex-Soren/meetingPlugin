@@ -30,6 +30,8 @@
 
 /* ---- 顶栏 ---- */
 .topbar {
+  position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -161,6 +163,8 @@
 
 /* 宫格: 人数档位(data-count) */
 .tile-grid {
+  position: relative;
+  z-index: 1;
   flex: 1; min-width: 0;
   display: grid; gap: 12px;
   grid-auto-rows: 1fr;
@@ -175,6 +179,8 @@
 
 /* ---- 底部控制栏 Dock ---- */
 .dock {
+  position: relative;
+  z-index: 20;
   align-self: center;
   display: flex; align-items: center; gap: 6px;
   padding: 8px 12px;

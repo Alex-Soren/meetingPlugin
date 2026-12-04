@@ -276,6 +276,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mcs-api/room/updateRoomAttributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update Room Attributes */
+        post: operations["update_room_attributes_mcs_api_room_updateRoomAttributes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mcs-api/sfu/register": {
         parameters: {
             query?: never;
@@ -442,6 +459,11 @@ export interface components {
              * @default
              */
             creator_id: string;
+            /**
+             * Creator Name
+             * @default
+             */
+            creator_name: string;
             /** Scheduled Start */
             scheduled_start?: string | null;
             /** Scheduled End */
@@ -503,6 +525,11 @@ export interface components {
             identity: string;
             /** User Id */
             user_id: string;
+            /**
+             * User Name
+             * @default
+             */
+            user_name: string;
             /** Sfu Ws Url */
             sfu_ws_url: string;
             /** Token */
@@ -513,6 +540,13 @@ export interface components {
              * @default false
              */
             is_host: boolean;
+            /**
+             * Max Participants
+             * @default 0
+             */
+            max_participants: number;
+            /** Actual Start */
+            actual_start?: string | null;
         };
         /** JoinRoomParams */
         JoinRoomParams: {
@@ -520,6 +554,11 @@ export interface components {
             room_num: string;
             /** User Id */
             user_id: string;
+            /**
+             * User Name
+             * @default
+             */
+            user_name: string;
             /**
              * Password
              * @default
@@ -563,6 +602,25 @@ export interface components {
              */
             msg: string;
             data?: components["schemas"]["JoinInfo"] | null;
+        };
+        /** MeetingResponse[RoomAttributes] */
+        MeetingResponse_RoomAttributes_: {
+            /**
+             * Code
+             * @default 0
+             */
+            code: number;
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Msg
+             * @default
+             */
+            msg: string;
+            data?: components["schemas"]["RoomAttributes"] | null;
         };
         /** MeetingResponse[RoomInfo] */
         MeetingResponse_RoomInfo_: {
@@ -820,6 +878,16 @@ export interface components {
              */
             creator_id: string;
             /**
+             * Creator Name
+             * @default
+             */
+            creator_name: string;
+            /**
+             * Has Password
+             * @default false
+             */
+            has_password: boolean;
+            /**
              * Sfu Id
              * @default
              */
@@ -945,6 +1013,11 @@ export interface components {
              */
             creator_id: string;
             /**
+             * Creator Name
+             * @default
+             */
+            creator_name: string;
+            /**
              * Scheduled Start
              * Format: date-time
              */
@@ -1019,6 +1092,24 @@ export interface components {
             token_type: string;
             /** Expires In */
             expires_in: number;
+        };
+        /**
+         * UpdateRoomAttributesParams
+         * @description 主持人会控：仅更新房间级权限，不影响已有媒体。
+         */
+        UpdateRoomAttributesParams: {
+            /** Room Num */
+            room_num: string;
+            /** User Id */
+            user_id: string;
+            /** Allow Mem Rename */
+            allow_mem_rename?: boolean | null;
+            /** Allow Mem Open Cam */
+            allow_mem_open_cam?: boolean | null;
+            /** Allow Mem Open Mic */
+            allow_mem_open_mic?: boolean | null;
+            /** Allow Mem Share Screen */
+            allow_mem_share_screen?: boolean | null;
         };
         /** UpdateScheduleParams */
         UpdateScheduleParams: {
@@ -1411,6 +1502,7 @@ export interface operations {
         parameters: {
             query?: {
                 user_id?: string;
+                include_ended?: boolean;
             };
             header?: never;
             path?: never;
@@ -1557,6 +1649,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingResponse_dict_str__bool__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_room_attributes_mcs_api_room_updateRoomAttributes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoomAttributesParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse_RoomAttributes_"];
                 };
             };
             /** @description Validation Error */
