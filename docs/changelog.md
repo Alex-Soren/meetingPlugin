@@ -14,7 +14,7 @@
 - 新增 `docs/modules/deploy/native-livekit.md`：Windows/Linux、多 SFU、混合部署、防火墙与排查；README/部署设计/验收同步更新。
 
 **新特性**：
-- 项目内可直接下载并运行官方 LiveKit 二进制；Windows/macOS 不再依赖 Docker Desktop UDP 转发；Linux 支持原生或 host 网络。
+- 项目内可直接下载并运行官方 LiveKit 二进制；Windows 不再依赖 Docker Desktop UDP 转发；Linux 支持原生或 host 网络；macOS 无官方二进制，仍需 Docker Desktop 或自行编译。
 - 多 SFU 混合部署：各节点原生运行、共享 Redis/keys，MCS 按 `livekit.nodes` 调度。
 
 **遗留**：

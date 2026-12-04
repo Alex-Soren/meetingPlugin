@@ -40,4 +40,4 @@
 - `scripts/run_livekit_native.ps1` / `.sh` 自动定位项目内二进制、生成 `deploy/livekit.native.yaml` 并启动；Linux 支持 `--node-ip/--redis/--webhook/--udp-port`。
 - 新增 `deploy/local/docker-compose.livekit-host.yml`：Linux 用 `network_mode: host` 绕过 Docker 用户态 UDP；`docker compose config` 校验通过。
 - 新增 `docs/modules/deploy/native-livekit.md`：Windows/Linux/多 SFU 混合部署、端口、防火墙、排查。
-- 画质结论：Windows/macOS 的 Docker Desktop 走原生二进制；Linux/K8s 走 hostNetwork/host 网络。
+- 画质结论：Windows 使用项目内原生二进制；Linux/K8s 走 hostNetwork/host 网络；macOS 无官方二进制，仍用 Docker Desktop 或自行编译。
