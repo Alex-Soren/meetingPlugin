@@ -2,6 +2,23 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-04 · 设备检测状态机下沉 SDK
+
+**提交**：`20c8d24`（refactor(web): 设备检测接入 SDK 状态机）。
+
+**更新**：
+- 新增 `web/src/sdk/deviceTester.ts`：吸收旧 LAVDD 的 `Idle → Starting → Testing` 状态机，统一管理摄像头/麦克风/扬声器测试；开始前同步占用，停止/卸载后递增 token，迟到的 `getUserMedia` 结果会立即释放轨道。
+- `DeviceCheck` 的 Camera/Mic/Speaker 全部改为通过 `deviceTester` 启停；切换 Tab 时显式 `dispose()`，组件卸载时释放本类测试并把父级状态归零。
+- 保留原生 `getUserMedia + AnalyserNode` 电平/预览实现，不引入旧 `sfu-sdk` 依赖；扬声器测试仍用 Web Audio 振荡器。
+
+**新特性**：
+- 设备检测在切页、快速重复点击、权限弹窗未决、组件卸载时都不会残留媒体流；同一时刻只允许一路测试。
+
+**遗留**：
+- 状态机目前只覆盖设备检测弹层，未抽成跨页面公开 SDK API。
+
+**验收**：`npm run build` 通过；浏览器实测摄像头/麦克风/扬声器依次启动、切页互斥、切回后标签恢复“未检测”，无 Busy 误报和流残留。
+
 ## 2026-12-04 · 设置弹层与自动画质修正
 
 **提交**：`5ad0535`（fix(web): 收紧设置弹层并改为自动订阅画质）。
