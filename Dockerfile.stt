@@ -1,7 +1,23 @@
-FROM python:3.13-slim
+# 基础镜像与 PyPI 源可用构建参数覆盖（国内网络可指向镜像站）；默认官方源。
+ARG PYTHON_BASE=python:3.13-slim
+FROM ${PYTHON_BASE}
+
+ARG PIP_INDEX_URL=https://pypi.org/simple
+
+# 代理可由构建参数覆盖；国内网络可置空并设 NO_PROXY=* 走直连
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+ARG ALL_PROXY
+ARG http_proxy
+ARG https_proxy
+ARG all_proxy
+ARG NO_PROXY
+ARG no_proxy
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    PIP_DEFAULT_TIMEOUT=60 \
+    POETRY_REQUESTS_TIMEOUT=60 \
     MODELSCOPE_CACHE=/models/modelscope \
     HF_HOME=/models/huggingface
 
@@ -11,14 +27,21 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir poetry
+RUN pip install --no-cache-dir --index-url "${PIP_INDEX_URL}" poetry
+
+# 项目依赖源可覆盖：镜像站不稳定时在构建参数里换成可用镜像
+ARG POETRY_SOURCE_URL=https://mirrors.aliyun.com/pypi/simple/
 
 COPY pyproject.toml poetry.lock* ./
+RUN sed -i "s#https://mirrors.aliyun.com/pypi/simple/#${POETRY_SOURCE_URL}#" pyproject.toml
+# 仅换源时刷新 lock 的 content-hash；默认 aliyun 源保持仓库锁原样
+RUN if [ "${POETRY_SOURCE_URL}" != "https://mirrors.aliyun.com/pypi/simple/" ]; then poetry lock; fi
 RUN poetry config virtualenvs.create false \
     && poetry install --no-interaction --no-root --without dev --extras stt
 
-# FunASR 运行时需要 PyTorch；默认 CPU 版，GPU 部署用构建参数覆盖索引地址
-ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+# FunASR 运行时需要 PyTorch；默认 CUDA（cu128，含 RTX 50 系 sm_120）。
+# 无 GPU 目标机用 --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu。
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu128
 RUN pip install --no-cache-dir torch --index-url "${TORCH_INDEX_URL}"
 
 COPY meeting ./meeting

@@ -41,7 +41,10 @@ docker compose -f deploy/local/docker-compose.local.yml up -d postgres redis
 
 # 2) 下载并启动官方 LiveKit（NodeIp 用客户端可达的宿主 LAN IP）
 .venv/Scripts/python.exe scripts/fetch_livekit.py
+# PowerShell
 powershell -File scripts/run_livekit_native.ps1 -NodeIp 192.168.20.97
+# Git Bash（等价；前台直接看 SFU 日志）
+./scripts/run_livekit_native.sh --node-ip 192.168.20.97
 
 # 3) 迁移数据库
 .venv/Scripts/alembic.exe -c meeting/db/alembic.ini upgrade head
@@ -49,8 +52,13 @@ powershell -File scripts/run_livekit_native.ps1 -NodeIp 192.168.20.97
 # 4) MCS
 .venv/Scripts/python.exe -m uvicorn meeting.main:app --host 0.0.0.0 --port 18000
 
-# 5) STT worker（需要 stt extra 与 torch）
-.venv/Scripts/python.exe -m meeting.worker
+# 5) STT worker（优先 Docker CUDA；GPU 不可用改 --profile ai-cpu）
+docker compose --env-file deploy/dev/.env.dev \
+  -f deploy/local/docker-compose.local.yml \
+  -f deploy/local/docker-compose.stt-native.yml \
+  --profile ai up -d --build stt-worker
+# 本机进程兜底（CPU）：
+# .venv/Scripts/python.exe -m meeting.worker
 
 # 6) 前端
 cd web
@@ -59,6 +67,18 @@ npm run dev        # http://127.0.0.1:8010
 ```
 
 端口占用：MCS `18000`、worker `18090`、Vite `8010`、LiveKit 信令 `7880`、ICE-TCP `7881`、UDP `7882`、PostgreSQL `55432`、Redis `56379`。从旧目录切到新目录前，先停掉旧目录启动的同端口进程，否则会出现“新代码没生效”的假象。
+
+摄像头/麦克风要求安全上下文：本机请用 `http://localhost:8010`；`http://<局域网IP>:8010` 下浏览器会禁用 `navigator.mediaDevices`，表现为 `Cannot read properties of undefined (reading 'getUserMedia')`。三种处理：
+
+1. **本机调试（推荐）**：浏览器打开 `http://localhost:8010`。`localhost`/`127.0.0.1` 被浏览器视为安全上下文。
+2. **桌面 Chromium 临时放行 LAN 地址**：
+   - 打开 `chrome://flags/#unsafely-treat-insecure-origin-as-secure`（Edge 为 `edge://flags/#unsafely-treat-insecure-origin-as-secure`）。
+   - 在 “Insecure origins treated as secure” 输入框填入 `http://192.168.20.97:8010`，设置为 Enabled，重启浏览器。
+   - 或带参数启动：`chrome.exe --unsafely-treat-insecure-origin-as-secure=http://192.168.20.97:8010`。
+   - 只影响本机 Chromium；手机/其他设备无效，生产环境不要使用。若新版 Chrome 已移除该 flag 页面，直接用启动参数。
+3. **局域网/手机正式使用**：前端 HTTPS + LiveKit `wss`（用 nginx 终结 TLS，`/rtc` 反代到 LiveKit）；HTTP 页面直接连 `ws://` 只适合本地 dev。
+
+切换 `localhost` 与 LAN 地址会切到不同的 localStorage，旧 host token 不会带过去，需要重新建房或重新预约。
 
 ## 4. 配置与密钥注意事项
 
@@ -112,7 +132,7 @@ cd web && npx openapi-typescript ../contracts/openapi.yaml -o src/api/schema.d.t
 ## 8. 当前已知限制
 
 - 会控权限在客户端收口 + 服务端校验开关，尚未撤销已发布轨道的 LiveKit publish 权限。
-- STT 镜像未在本机完整构建验证；GPU 部署需替换 CUDA 基础镜像并把 `stt.device` 改为 `cuda:0`。
+- STT CUDA 镜像已在 Docker Desktop + RTX 5060 验证（torch 2.11.0+cu128）；CPU 镜像 `stt-worker-cpu` 尚未构建验证。GPU 容器内 ASR+标点模型约占 7.2GB 显存，8GB 卡仅适合单 worker。
 - K8s 清单未在真实集群 apply；Ingress 的 `/rtc` 需要实际验证 WebSocket 与多 SFU 路由。
 - 离线包镜像架构必须与目标机一致；STT 模型需要预置或首次联网下载。
 - 双浏览器主持人转交、断线退出、屏幕共享音频仍建议人工回归。

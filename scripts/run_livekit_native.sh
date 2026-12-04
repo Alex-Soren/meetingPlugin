@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 原生 LiveKit 启动器（Linux；macOS 官方无二进制，请用 Docker Desktop 或自行编译）
+# 原生 LiveKit 启动器（Linux / Windows Git Bash；macOS 官方无二进制，请用 Docker Desktop 或自行编译）
 #
 # 用法：
 #   ./scripts/run_livekit_native.sh
@@ -25,21 +25,34 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "$(uname -s)" != "Linux" ]]; then
-  echo "当前脚本只支持 Linux 原生二进制；macOS 请使用 Docker Desktop 或自行编译。" >&2
-  exit 1
-fi
-
-case "$(uname -m)" in
-  x86_64|amd64) PLATFORM="linux-amd64" ;;
-  aarch64|arm64) PLATFORM="linux-arm64" ;;
-  armv7l|armv7*) PLATFORM="linux-armv7" ;;
-  *) echo "不支持的架构: $(uname -m)" >&2; exit 1 ;;
+UNAME_S="$(uname -s)"
+case "$UNAME_S" in
+  Linux)
+    case "$(uname -m)" in
+      x86_64|amd64) PLATFORM="linux-amd64" ;;
+      aarch64|arm64) PLATFORM="linux-arm64" ;;
+      armv7l|armv7*) PLATFORM="linux-armv7" ;;
+      *) echo "不支持的架构: $(uname -m)" >&2; exit 1 ;;
+    esac
+    PYTHON="$ROOT/.venv/bin/python"
+    [[ -x "$PYTHON" ]] || PYTHON="python3"
+    BINARY="$ROOT/.runtime/livekit/$VERSION/$PLATFORM/livekit-server"
+    ;;
+  MINGW*|MSYS*|CYGWIN*)
+    case "$(uname -m)" in
+      x86_64|amd64) PLATFORM="windows-amd64" ;;
+      aarch64|arm64) PLATFORM="windows-arm64" ;;
+      *) echo "不支持的架构: $(uname -m)" >&2; exit 1 ;;
+    esac
+    PYTHON="$ROOT/.venv/Scripts/python.exe"
+    [[ -x "$PYTHON" ]] || PYTHON="python.exe"
+    BINARY="$ROOT/.runtime/livekit/$VERSION/$PLATFORM/livekit-server.exe"
+    ;;
+  *)
+    echo "当前系统不支持原生二进制：macOS 请用 Docker Desktop 或自行编译；Windows 请用 Git Bash 运行本脚本。" >&2
+    exit 1
+    ;;
 esac
-
-PYTHON="$ROOT/.venv/bin/python"
-[[ -x "$PYTHON" ]] || PYTHON="python3"
-BINARY="$ROOT/.runtime/livekit/$VERSION/$PLATFORM/livekit-server"
 
 if [[ ! -x "$BINARY" ]]; then
   "$PYTHON" "$ROOT/scripts/fetch_livekit.py" --version "$VERSION" --platform "$PLATFORM"
@@ -49,7 +62,7 @@ if [[ -z "$NODE_IP" ]]; then
   NODE_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 fi
 if [[ -z "$NODE_IP" ]]; then
-  echo "无法自动检测网卡 IP，请使用 --node-ip 指定客户端可达的宿主 IP。" >&2
+  echo "无法自动检测网卡 IP，请使用 --node-ip 指定客户端可达的宿主 IP（Git Bash 下必须显式传入）。" >&2
   exit 1
 fi
 

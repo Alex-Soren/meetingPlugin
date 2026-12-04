@@ -27,6 +27,7 @@ import type { JoinInfo, RoomInfo } from '../api/client'
 import DeviceCheck from '../components/DeviceCheck'
 import MiniMonth, { type DayMark } from '../components/MiniMonth'
 import SettingsModal from '../components/SettingsModal'
+import SummaryPanel from '../components/SummaryPanel'
 import {
   avatarColor,
   avatarInitial,
@@ -112,6 +113,7 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
   const [selected, setSelected] = useState(() => new Date())
 
   const [rooms, setRooms] = useState<RoomInfo[]>([])
+  const [summaryRoom, setSummaryRoom] = useState<RoomInfo | null>(null)
   const [loadError, setLoadError] = useState('')
 
   const [joinRoomNum, setJoinRoomNum] = useState('')
@@ -337,7 +339,7 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
       const start = roomStart(room)
       return start !== null && sameDay(start, selected)
     })
-    .sort((a, b) => (roomStart(a)?.getTime() ?? 0) - (roomStart(b)?.getTime() ?? 0))
+    .sort((a, b) => (roomStart(b)?.getTime() ?? 0) - (roomStart(a)?.getTime() ?? 0))
 
   function markOf(date: Date): DayMark {
     const dayRooms = rooms.filter((room) => {
@@ -517,6 +519,11 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
                         {!ended && (
                           <Button size="small" onClick={() => openJoin(room.room_num)}>
                             加入
+                          </Button>
+                        )}
+                        {ended && room.has_summary && (
+                          <Button size="small" onClick={() => setSummaryRoom(room)}>
+                            纪要
                           </Button>
                         )}
                         {mine && room.status === 0 && (
@@ -780,6 +787,14 @@ export default function Home({ onJoin }: { onJoin: (info: JoinInfo) => void }) {
       >
         <DeviceCheck />
       </Modal>
+
+      <SummaryPanel
+        open={summaryRoom !== null}
+        roomNum={summaryRoom?.room_num ?? ''}
+        userId={profile.id}
+        mode="public"
+        onClose={() => setSummaryRoom(null)}
+      />
 
       <SettingsModal
         open={modal === 'settings'}

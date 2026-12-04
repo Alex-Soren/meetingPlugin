@@ -823,6 +823,107 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/summaryByHost:
+    get:
+      tags:
+      - 纪要
+      summary: 主持人查询纪要
+      description: 首页历史列表使用 host token 读取已结束会议的纪要。
+      operationId: get_summary_by_host_mcs_api_room_summaryByHost_get
+      parameters:
+      - name: room_num
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Room Num
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_SummaryResult_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - 纪要
+      summary: 主持人生成纪要
+      operationId: generate_summary_by_host_mcs_api_room_summaryByHost_post
+      parameters:
+      - name: room_num
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Room Num
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SummaryRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_SummaryResult_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /mcs-api/room/summaryPublic:
+    get:
+      tags:
+      - 纪要
+      summary: 公开查询已结束会议纪要
+      description: demo：已结束会议纪要对首页公开只读；仅 status=2，无生成入口。
+      operationId: get_public_summary_mcs_api_room_summaryPublic_get
+      parameters:
+      - name: room_num
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Room Num
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse_SummaryResult_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     CancelScheduleParams:
@@ -1520,6 +1621,10 @@ components:
         has_password:
           type: boolean
           title: Has Password
+          default: false
+        has_summary:
+          type: boolean
+          title: Has Summary
           default: false
         sfu_id:
           type: string

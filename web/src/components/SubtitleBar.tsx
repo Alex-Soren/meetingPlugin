@@ -14,7 +14,7 @@ export default function SubtitleBar({ visible, lines, nameOf }: Props) {
     <div className="subtitle-bar glass-regular" aria-live="polite">
       {lines.map((line) => (
         <div className={'subtitle-line' + (line.final ? '' : ' interim')} key={line.key}>
-          <span className="subtitle-name">{nameOf(line.identity)}</span>
+          <span className="subtitle-name">{line.speaker || nameOf(line.identity)}</span>
           <span className="subtitle-text">{line.text}</span>
         </div>
       ))}

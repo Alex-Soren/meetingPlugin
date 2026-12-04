@@ -31,6 +31,12 @@ meeting/worker.py        worker 入口（poetry run meeting stt）
 
 重依赖在 `pyproject.toml` 的 `stt` 可选组；控制面默认安装不拉 torch/funasr。
 
+设备选择：
+
+- `stt.device=auto`（默认）：加载模型前探测 `torch.cuda.is_available()` 并做一次显存小算子自检；CUDA 不可用、驱动/内核不兼容或模型在 GPU 加载失败时，记录告警并降级 CPU。
+- 也可显式写 `cuda:0` / `cpu`；显式 CUDA 但不可用时同样降级，不阻塞 worker 启动。
+- 容器部署：`Dockerfile.stt` 默认装 cu128 版 PyTorch；`deploy/local/docker-compose.stt-native.yml` 声明 NVIDIA GPU reservation。Docker 拿不到 GPU 时用 CPU 镜像 profile，代码侧仍保留自动降级兜底。
+
 ## 5. 与 MCS 的关系
 
 - MCS 是唯一控制入口：`/room/setSubtitle` 校验主持人 → 写房间 metadata → 通知 worker 启停。

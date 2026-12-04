@@ -21,6 +21,7 @@
 ## P4. 鉴权
 
 - 会控/成员/字幕/纪要端点使用 `require_room_session` + `room_actor`：Bearer 房间会话 token，房间号必须与路径/请求体一致，用户 ID 取 token subject。
+- demo 例外：`GET /mcs-api/room/summaryPublic` 无需 token，但仅返回 `status=2` 的已结束会议纪要，且不提供匿名生成。
 - 预约修改/取消使用 `require_host_token`：只接受 `kind=host` 的 token。
 - SFU 管理面使用 `require_admin`：`role=admin` 的 JWT；webhook 按来源密钥验签，不走 JWT。
 - STT worker 控制面在配置 `stt.worker_token` 后校验 `X-Worker-Token`，`/health` 保持开放。

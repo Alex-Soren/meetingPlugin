@@ -30,13 +30,15 @@ meeting/core/      redis / security / errors
 | 4 | `POST /mcs-api/sfu/webhook` | LiveKit 事件（验签） |
 | 5 | `POST /mcs-api/room/setSubtitle` | 字幕开关（主持人 + 房间会话 token） |
 | 5 | `POST/GET /mcs-api/room/summary` | 纪要生成/查询（房间会话 token） |
+| 5 | `GET /mcs-api/room/summaryByHost` | host token 查询/生成（可选的主持人历史入口） |
+| 5 | `GET /mcs-api/room/summaryPublic` | demo：已结束会议（status=2）公开只读，无匿名生成 |
 
 ## 4. 鉴权模型
 
 | 凭证 | 签发时机 | 用途 | TTL |
 |---|---|---|---|
 | 房间会话 token | `fastRoom` / `joinRoom` | 会控、成员、字幕、纪要；Bearer 传递 | `security.session_ttl_seconds`（默认 12h） |
-| host token | `fastRoom` / `scheduleRoom` | 创建者以主持人身份入会、修改/取消预约 | `security.host_token_ttl_seconds`（默认 30d） |
+| host token | `fastRoom` / `scheduleRoom` | 创建者以主持人身份入会、修改/取消预约、首页历史纪要 | `security.host_token_ttl_seconds`（默认 30d） |
 | admin JWT | `/mcs-api/auth/token`（角色 admin） | SFU 注册/心跳/节点/drain | `security.jwt_ttl_seconds` |
 | worker token | 配置 `stt.worker_token` | MCS → STT worker 控制面 | 静态密钥 |
 

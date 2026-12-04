@@ -1,3 +1,5 @@
+import { assertMediaAccess } from './mediaSupport'
+
 /**
  * 本地设备测试状态机（沿用旧 LAVDD 的核心思想，不依赖旧 SDK）。
  *
@@ -87,6 +89,7 @@ class LocalDeviceTester {
   }
 
   async startCamera(constraints: MediaTrackConstraints): Promise<MediaStream> {
+    assertMediaAccess()
     const token = this.begin('camera')
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -105,6 +108,7 @@ class LocalDeviceTester {
   }
 
   async startMic(deviceId: string): Promise<MediaStream> {
+    assertMediaAccess()
     const token = this.begin('mic')
     const isDefault = !deviceId || deviceId === 'default' || deviceId === 'communications'
     const audio: MediaTrackConstraints | true = isDefault

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from meeting.config import LiveKitNode, get_settings
 from meeting.core import security
 from meeting.core.errors import ConflictError, ForbiddenError, NotFoundError, UnavailableError
+from meeting.core.redis import get_redis
 from meeting.db.models import Meeting
 from meeting.schemas.room import (
     CancelScheduleParams,
@@ -252,14 +253,34 @@ async def schedule_room(session: AsyncSession, params: ScheduleRoomParams) -> Ro
     return _room_info(meeting, host_token=host_token)
 
 
+async def _summary_rooms(room_nums: list[str]) -> set[str]:
+    """批量检查已结束会议是否已有纪要；Redis 异常时视为无纪要，不影响列表。"""
+    if not room_nums:
+        return set()
+    try:
+        pipe = get_redis().pipeline()
+        for room_num in room_nums:
+            pipe.exists(f"rtc-summary-{room_num}")
+        results = await pipe.execute()
+    except Exception:  # noqa: BLE001 - 列表查询不应因 Redis 抖动失败
+        logger.warning("check summary presence failed", exc_info=True)
+        return set()
+    return {room_num for room_num, present in zip(room_nums, results, strict=False) if present}
+
+
 async def list_rooms(session: AsyncSession, user_id: str = "", include_ended: bool = False) -> list[RoomInfo]:
     statement = select(Meeting)
     if not include_ended:
         statement = statement.where(Meeting.status != 2)
     if user_id:
         statement = statement.where(Meeting.creator_id == user_id)
-    meetings = await session.scalars(statement.order_by(Meeting.id.desc()))
-    return [_room_info(meeting) for meeting in meetings]
+    meetings = list(await session.scalars(statement.order_by(Meeting.id.desc())))
+    infos = [_room_info(meeting) for meeting in meetings]
+    summary_rooms = await _summary_rooms([meeting.room_num for meeting in meetings if meeting.status == 2])
+    for info, meeting in zip(infos, meetings, strict=True):
+        if meeting.status == 2:
+            info.has_summary = meeting.room_num in summary_rooms
+    return infos
 
 
 async def list_room_members(session: AsyncSession, room_num: str) -> list[RoomMember]:
@@ -410,7 +431,10 @@ async def get_room(session: AsyncSession, room_num: str) -> RoomInfo:
     meeting = await session.scalar(select(Meeting).where(Meeting.room_num == room_num))
     if meeting is None:
         raise NotFoundError("room not found")
-    return _room_info(meeting)
+    info = _room_info(meeting)
+    if meeting.status == 2:
+        info.has_summary = meeting.room_num in await _summary_rooms([meeting.room_num])
+    return info
 
 
 async def refresh_host_token(session: AsyncSession, room_num: str, user_id: str) -> str:

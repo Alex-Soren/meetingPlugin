@@ -13,7 +13,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--glass-fill-panel);
+  /* 设置项文字密集：使用接近实色的面板，避免背景视频干扰 */
+  background: var(--panel-solid) !important;
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(130%);
   backdrop-filter: blur(var(--glass-blur)) saturate(130%);
   box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-line), var(--glass-shadow);

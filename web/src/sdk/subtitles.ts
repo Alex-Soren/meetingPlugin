@@ -10,6 +10,8 @@ export interface SubtitleLine {
   key: string
   segmentId: string
   identity: string
+  /** 生成字幕时的昵称快照，成员离开后仍可显示。 */
+  speaker: string
   text: string
   final: boolean
   updatedAt: number
@@ -22,8 +24,9 @@ export class SubtitleStore {
   private interims = new Map<string, SubtitleLine>()
   private finalIds = new Set<string>()
 
-  apply(segments: SubtitleSegment[], identity?: string): void {
+  apply(segments: SubtitleSegment[], identity?: string, speakerName?: string): void {
     const who = identity || '未知成员'
+    const speaker = speakerName || who
     for (const segment of segments) {
       if (!segment || !segment.id || !segment.text) continue
       const updatedAt = Date.now()
@@ -43,6 +46,7 @@ export class SubtitleStore {
           key: 'f:' + segment.id,
           segmentId: segment.id,
           identity: who,
+          speaker,
           text: segment.text,
           final: true,
           updatedAt,
@@ -65,6 +69,7 @@ export class SubtitleStore {
           key: 'i:' + segment.id,
           segmentId: segment.id,
           identity: who,
+          speaker,
           text: segment.text,
           final: false,
           updatedAt,

@@ -53,6 +53,7 @@ import VideoTile from '../components/VideoTile'
 import { loadChatHistory, saveChatHistory } from '../sdk/chat'
 import { applyBackground, type BackgroundMode } from '../sdk/effects'
 import { loadDeviceSettings, saveDeviceSettings } from '../sdk/devices'
+import { assertMediaAccess, mediaAccessError } from '../sdk/mediaSupport'
 import {
   CHAT_GROUP,
   dmConversation,
@@ -160,12 +161,20 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   if (!subtitleStoreRef.current) {
     subtitleStoreRef.current = new SubtitleStore()
   }
+  // 成员离开后 members 会被移除；字幕仍要显示最后已知昵称。
+  const nameCacheRef = useRef<Map<string, string>>(new Map())
 
   const { devices } = useMediaDevices()
   const [clientSettings, setClientSettings] = useState(loadClientSettings)
   const [deviceSettings, setDeviceSettings] = useState(loadDeviceSettings())
   const [status, setStatus] = useState('连接中…')
   const [notice, setNotice] = useState('')
+  useEffect(() => {
+    if (!notice) return
+    // 会控/媒体错误提示不再永久悬停
+    const timer = window.setTimeout(() => setNotice(''), 4500)
+    return () => window.clearTimeout(timer)
+  }, [notice])
   const [members, setMembers] = useState<Member[]>([])
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadChatHistory(join.room_num))
   const [conversation, setConversation] = useState(CHAT_GROUP)
@@ -236,6 +245,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
     roomRef.current = room
 
     const upsert = (identity: string, patch: Partial<Member>) => {
+      if (patch.name) nameCacheRef.current.set(identity, patch.name)
       setMembers((prev) => {
         const index = prev.findIndex((member) => member.identity === identity)
         if (index === -1) {
@@ -462,6 +472,13 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       (segments, participant) => {
         const store = subtitleStoreRef.current
         if (!store) return
+        if (participant?.identity && participant.name) {
+          nameCacheRef.current.set(participant.identity, participant.name)
+        }
+        const speakerName =
+          participant?.name ||
+          (participant?.identity ? nameCacheRef.current.get(participant.identity) : undefined) ||
+          participant?.identity
         store.apply(
           segments.map((segment) => ({
             id: segment.id,
@@ -469,6 +486,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
             final: segment.final,
           })),
           participant?.identity,
+          speakerName,
         )
         setSubtitleLines(store.visibleLines)
       },
@@ -529,6 +547,7 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
           ...(join.is_host ? { isHost: 'true' } : {}),
         })
         try {
+          if (clientSettings.autoOpenMic || clientSettings.autoOpenCamera) assertMediaAccess()
           if (clientSettings.autoOpenMic) await room.localParticipant.setMicrophoneEnabled(true)
           if (clientSettings.autoOpenCamera) await room.localParticipant.setCameraEnabled(true)
         } catch (err) {
@@ -690,6 +709,13 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       return
     }
     const enabled = !micOn
+    if (enabled) {
+      const mediaError = mediaAccessError()
+      if (mediaError) {
+        setNotice(mediaError)
+        return
+      }
+    }
     try {
       await room.localParticipant.setMicrophoneEnabled(enabled)
       setMicOn(enabled)
@@ -713,6 +739,13 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       return
     }
     const enabled = !camOn
+    if (enabled) {
+      const mediaError = mediaAccessError()
+      if (mediaError) {
+        setNotice(mediaError)
+        return
+      }
+    }
     try {
       await room.localParticipant.setCameraEnabled(enabled)
       setCamOn(enabled)
@@ -740,6 +773,13 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
       return
     }
     const enabled = !sharing
+    if (enabled) {
+      const mediaError = mediaAccessError()
+      if (mediaError) {
+        setNotice(mediaError)
+        return
+      }
+    }
     try {
       await room.localParticipant.setScreenShareEnabled(enabled, { audio: true })
       setSharing(enabled)
@@ -978,7 +1018,11 @@ export default function Meeting({ join, onLeave }: { join: JoinInfo; onLeave: ()
   }
 
   function nameOf(identity: string) {
-    return members.find((member) => member.identity === identity)?.name || identity
+    return (
+      members.find((member) => member.identity === identity)?.name ||
+      nameCacheRef.current.get(identity) ||
+      identity
+    )
   }
 
   function leave() {

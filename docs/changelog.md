@@ -2,6 +2,112 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-04 · 首页纪要公开可见（demo）
+
+**提交**：本次提交。
+
+**更新**：
+- 新增 `GET /mcs-api/room/summaryPublic`：仅对 `status=2` 的已结束会议公开只读，无需 token；进行中的房间返回 403，不提供匿名生成。
+- `RoomInfo` 增加 `has_summary`：列表/单查询批量检查 Redis `rtc-summary-<room>`；首页仅对已生成纪要的已结束会议显示「纪要」按钮。
+- 当日会议列表按开始时间倒序；`SummaryPanel` 增加 `session/host/public` 三种模式，public 模式只展示、不显示「生成纪要」。
+- OpenAPI 与 `web/src/api/schema.d.ts` 重新生成；安全/API 约束与 MCS 设计文档补充公开接口的 demo 例外说明。
+
+**新特性**：
+- demo 首页任何访问者都能查看已结束会议纪要，不再依赖本机 host token。
+
+**遗留**：
+- 房间号可枚举，公开纪要仅适合 demo；生产必须改为 host/成员鉴权或带签名的分享链接。
+- 没有纪要的已结束会议不显示入口；纪要生成后需刷新列表才能出现按钮。
+
+**验收**：`summaryPublic` 实测已结束 200、不存在 404、进行中 403；列表 `has_summary` 实测 134426=true、952026=false；`ruff` / `mypy` / `pytest 49/49`；`npm run typecheck` / `npm run build`。
+
+## 2026-12-04 · 首页历史纪要与浮层可读性
+
+**提交**：本次提交。
+
+**更新**：
+- 新增 `GET/POST /mcs-api/room/summaryByHost`：host token 可读取/生成已结束会议纪要，供首页历史列表使用。
+- 首页已结束会议行在持有该房间 host token 时显示「纪要」按钮，复用 `SummaryPanel` 的 `hostMode`。
+- 设置抽屉（`.glass-drawer`）与纪要/通用弹窗（`.glass-modal`）改用 `--panel-solid`，不再透出背景视频；纪要弹窗补齐 `glass-modal` 类。
+- 重新导出 `contracts/openapi.yaml` 并生成 `web/src/api/schema.d.ts`。
+
+**新特性**：
+- 会议结束后可在首页直接查看该场纪要，无需重新入会。
+
+**遗留**：
+- 纪要可见性依赖本机 localStorage 中的 host token；跨设备/分享链接未实现。
+- 首页仍展示所有已结束会议，只有本机主持过的会议出现「纪要」按钮。
+
+**验收**：`ruff` / `mypy` / `pytest 49/49`；`npm run typecheck` / `npm run build`；host 纪要接口实测 200/401/403；OpenAPI/TypeScript 重新生成。
+
+## 2026-12-04 · 举手权限与错误提示收口
+
+**提交**：本次提交。
+
+**更新**：
+- `build_join_token` 增加 `can_update_own_metadata=True`，修复举手时 LiveKit 返回 `does not have permission to update own metadata`。
+- `Meeting` 的 `notice` 增加 4.5 秒自动清除，会控/媒体错误提示不再永久悬停。
+- 本地生成 2 分 14 秒中文测试音源 `.runtime/test-audio/meeting-demo-zh.wav`（16kHz 单声道，Huihui 合成，含议题/决议/待办），用于字幕与纪要回归。
+
+**验收**：`ruff` / `mypy` / `pytest 49/49` 通过；`npm run typecheck` / `npm run build` 通过；临时房间实测 `set_attributes({"isHandsUp":"true"})` 成功。
+
+## 2026-12-04 · 字幕昵称快照
+
+**提交**：本次提交。
+
+**更新**：
+- `SubtitleLine` 增加 `speaker` 昵称快照；`TranscriptionReceived` 收到字幕时解析 `participant.name` 并写入，成员离开后字幕条仍显示昵称而不是 identity。
+- 新增 identity→name 缓存，成员从列表移除后 `nameOf` 回退到最近昵称；`SubtitleBar` 优先使用字幕行内的 `speaker`。
+
+**验收**：`npm run typecheck`、`npm run build` 通过；Vite 开发模块已包含新逻辑，待会中离会字幕人工确认。
+
+**遗留**：举手 `setAttributes` 缺少 LiveKit metadata 权限、错误提示不自动消失，按用户要求会后修复。
+
+## 2026-12-04 · Git Bash 原生 LiveKit 启动支持
+
+**提交**：本次提交。
+
+**更新**：
+- `scripts/run_livekit_native.sh` 支持 MINGW/MSYS/CYGWIN，自动选择 Windows 二进制与 `.venv/Scripts/python.exe`；Git Bash 下必须显式传 `--node-ip`。
+- README、onboarding、原生 LiveKit 部署文档补充 Git Bash 启动命令。
+
+**验收**：Git Bash 下 `./scripts/run_livekit_native.sh --node-ip 192.168.20.97` 成功拉起 LiveKit 并连接 Redis。
+
+## 2026-12-04 · 媒体安全上下文守卫
+
+**提交**：本次提交。
+
+**更新**：
+- 新增 `web/src/sdk/mediaSupport.ts`：在摄像头/麦克风/屏幕共享前检查 `window.isSecureContext` 与 `navigator.mediaDevices`。
+- `Meeting` 的入会自动开麦/开摄像头、麦克风/摄像头/共享开关，以及设备检测、入会前权限申请统一接入该守卫；非 localhost 的 HTTP 页面给出可操作提示，不再抛 `getUserMedia` 的 TypeError。
+- onboarding 与 Web 设计文档补充 `chrome://flags/#unsafely-treat-insecure-origin-as-secure`、Chrome 启动参数、HTTPS+wss 三种方案，以及切换 origin 会丢 host token 的提醒。
+
+**新特性**：
+- 局域网 HTTP 打开页面时会明确提示改用 `http://localhost:8010`，避免误判为设备或浏览器故障。
+
+**遗留**：
+- 局域网/手机要真正使用摄像头/麦克风仍需 HTTPS 前端 + `wss` LiveKit，当前 dev 未配置 TLS。
+
+**验收**：`npm run typecheck`、`npm run build` 通过；前后端服务重启后 health 正常。
+
+## 2026-12-04 · STT CUDA 容器优先与本地环境重建
+
+**提交**：本次提交。
+
+**更新**：
+- STT `device` 默认改为 `auto`：加载前探测 CUDA 并做小算子自检，不可用或模型在 GPU 加载失败时自动降级 CPU；FunASR 与标点模型按实际设备缓存，避免重复撞 CUDA。
+- `Dockerfile.stt` 默认安装 cu128 版 PyTorch（RTX 50 系可用），基础镜像与 PyPI 源可通过构建参数覆盖；新增 `deploy/local/docker-compose.stt-native.yml`（NVIDIA GPU reservation + 原生 LiveKit 混合部署）与 `deploy/dev/config.stt-native.yaml`。
+- README、onboarding、STT 设计、原生 LiveKit 部署文档补充 Docker CUDA 启动与 CPU 兜底路径；本地 `config.yaml` 补齐 worker token。
+
+**新特性**：
+- STT 默认在 Docker Desktop GPU 容器内运行，复用宿主原生 LiveKit、Redis、Ollama 与仓库 `models/` 缓存；CUDA 不可用时无需改配置即可回落 CPU。
+- Docker 拿不到 GPU 时可切 `--profile ai-cpu` 使用 CPU 镜像，两条路径共用同一份代码与自动降级逻辑。
+
+**遗留**：
+- CPU 镜像 `stt-worker-cpu` 未在本次构建；双浏览器实时字幕/纪要仍建议人工回归。
+
+**验收**：`ruff` / `ruff format --check` / `mypy` 通过；`pytest 49/49`；CUDA 镜像构建成功（torch 2.11.0+cu128），worker `/health` 正常，RTX 5060 上 FunASR 加载为 `device=cuda:0`，16kHz 测试 WAV 端到端转写并写入 Redis（`rtc-transcript-159293`）；双浏览器实时麦克风与纪要仍待人工回归。
+
 ## 2026-12-04 · 新会话接手文档与文档校正
 
 **提交**：本次提交。

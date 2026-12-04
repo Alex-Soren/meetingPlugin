@@ -62,8 +62,9 @@ class LiveKitConfig(BaseModel):
 
 class STTConfig(BaseModel):
     engine: str = "funasr"
-    # 默认 CPU 保证开箱即用；安装 CUDA 版 torch 后可改为 cuda:0
-    device: str = "cpu"
+    # auto：优先 CUDA，CUDA 不可用（CPU 版 torch/无驱动/显存异常）自动降级 CPU；
+    # 也可显式写 cuda:0 或 cpu。容器部署时由 Docker GPU runtime 决定显卡是否可见。
+    device: str = "auto"
     model_dir: str = "./models"
     ollama_url: str = "http://localhost:11434"
     summary_model: str = "qwen2.5:3b"

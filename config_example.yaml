@@ -39,7 +39,7 @@ livekit:
 
 stt:
   engine: "funasr"        # funasr | sherpa | auto
-  device: "cpu"           # 默认 CPU；装 CUDA 版 torch 后可改 cuda:0
+  device: "auto"          # auto=优先 CUDA，不可用自动降级 CPU；也可显式 cuda:0 / cpu
   model_dir: "./models"
   ollama_url: "http://localhost:11434"
   summary_model: "qwen2.5:3b"

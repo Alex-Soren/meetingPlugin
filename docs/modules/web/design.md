@@ -29,6 +29,15 @@ web/src/
 | 虚拟背景/降噪 | `@livekit/track-processors` + 采集约束 |
 | 设备切换 | `Room.switchActiveDevice` |
 
+## 3.1 媒体权限与安全上下文
+
+浏览器只在安全上下文暴露 `navigator.mediaDevices`；普通 HTTP + LAN IP 会得到 `undefined`，`livekit-client` 内部调用会抛 `Cannot read properties of undefined (reading 'getUserMedia')`。`web/src/sdk/mediaSupport.ts` 在开麦/开摄像头/屏幕共享/设备检测前统一检查并给出提示。
+
+- 本机调试：`http://localhost:8010`（localhost 视为安全上下文）。
+- 桌面 Chromium 临时放行 LAN：`chrome://flags/#unsafely-treat-insecure-origin-as-secure`（Edge 为 `edge://flags/...`）加入 `http://<LAN IP>:8010` 并启用；或启动参数 `--unsafely-treat-insecure-origin-as-secure=http://<LAN IP>:8010`。仅本机有效，生产禁用。
+- 局域网/手机正式使用：前端 HTTPS，LiveKit 信令 `wss`（nginx 终结 TLS 并反代 `/rtc`）；HTTP 页面直连 `ws://` 只用于本地 dev。
+- 切换 `localhost` 与 LAN 地址会切到不同 localStorage，host token 需要重新获取。
+
 ## 4. 契约生成
 
 ```

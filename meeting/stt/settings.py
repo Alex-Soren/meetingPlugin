@@ -2,9 +2,43 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from meeting.config import get_settings
+
+logger = logging.getLogger(__name__)
+
+
+def cuda_unavailable_reason(device: str = "cuda:0") -> str | None:
+    """返回 CUDA 不可用原因；None 表示可用。用一次小算子自检内核兼容性。"""
+    try:
+        import torch
+    except Exception as exc:  # torch 是 stt 可选依赖，控制面进程不会走到这里
+        return f"torch 未安装或导入失败: {exc}"
+    try:
+        if not torch.cuda.is_available():
+            return "torch.cuda.is_available() 为 False（CPU 版 torch 或无驱动）"
+        probe = torch.zeros(1, device=device)
+        probe.add_(1)
+        torch.cuda.synchronize(device)
+    except Exception as exc:
+        return f"{type(exc).__name__}: {exc}"
+    return None
+
+
+def resolve_device(requested: str) -> str:
+    """把配置中的 device 解析为实际设备：auto/cuda 优先 CUDA，失败自动降级 CPU。"""
+    value = (requested or "auto").strip().lower()
+    if value in {"auto", "gpu", "cuda"}:
+        value = "cuda:0"
+    if not value.startswith("cuda"):
+        return value or "cpu"
+    reason = cuda_unavailable_reason(value)
+    if reason is None:
+        return value
+    logger.warning("CUDA 不可用（%s），STT 自动降级到 CPU", reason)
+    return "cpu"
 
 
 @dataclass(frozen=True)

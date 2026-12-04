@@ -1,0 +1,77 @@
+# Docker STT worker 连接宿主原生依赖的配置（混合部署）。
+# 与 config.docker.yaml 的区别：LiveKit / Redis / Ollama / PostgreSQL 全部走
+# host.docker.internal，不依赖 compose 内的同名服务容器。
+# 用法见 deploy/local/docker-compose.stt-native.yml。
+
+database:
+  url: "postgresql+asyncpg://meeting@host.docker.internal:55432/meeting"
+  url_sync: "postgresql+psycopg2://meeting@host.docker.internal:55432/meeting"
+  pool_size: 10
+  max_overflow: 5
+
+redis:
+  url: "redis://host.docker.internal:56379/0"
+
+livekit:
+  api_key: "devkey"
+  api_secret: ""
+  token_ttl_seconds: 3600
+  nodes:
+    - name: "sfu1"
+      api_url: "http://host.docker.internal:7880"
+      ws_url: "ws://host.docker.internal:7880"
+      public_ws_url: ""
+      metrics_url: "http://host.docker.internal:6789/metrics"
+      capacity:
+        rooms: 200
+        participants: 1000
+        publishers: 500
+        tx_mbps: 2000
+        rx_mbps: 2000
+
+stt:
+  engine: "funasr"
+  device: "auto"
+  model_dir: "/models"
+  ollama_url: "http://host.docker.internal:11434"
+  summary_model: "qwen2.5:3b"
+  # worker 自己就是服务，worker_url 不参与自身监听；保留默认值便于排查
+  worker_url: "http://127.0.0.1:18090"
+  worker_host: "0.0.0.0"
+  worker_port: 18090
+  worker_token: ""
+  agent_identity: "stt-agent"
+  language: "zh"
+  punctuation: "ct-punc"
+  include_screen_audio: true
+  funasr_model: "paraformer-zh-streaming"
+  sherpa_model_dir: ""
+  sample_rate: 16000
+  chunk_ms: 600
+  silence_ms: 600
+  rms_threshold: 0.008
+  transcript_ttl_sec: 604800
+  summary_ttl_sec: 2592000
+  summary_auto_idle_sec: 600
+  summary_max_chars: 12000
+
+room:
+  num_digits: 6
+  empty_timeout: 300
+  max_participants: 0
+  sfu_strategy: "concentrated"
+  metrics_interval_sec: 10
+  auto_transfer_host: true
+  allow_join_before_host: true
+
+storage:
+  path: "./local_storage"
+
+security:
+  jwt_secret: ""
+  jwt_ttl_seconds: 86400
+  session_ttl_seconds: 43200
+  host_token_ttl_seconds: 2592000
+
+timezone: "Asia/Shanghai"
+env: "dev"

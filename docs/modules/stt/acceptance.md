@@ -54,4 +54,18 @@
 - Redis sink 增加连接/读写超时与 3 次退避重试；纪要生成增加房间级锁，避免关会收尾与空闲 worker 重复生成。
 - 单测覆盖 worker token 中间件；真实关会末句落 sink 仍待压测。
 
+**2026-12-04 · CUDA Docker 与设备自动降级**
+
+| 编号 | 结果 | 证据 |
+|---|---|---|
+| S5 | 通过（GPU） | Docker Desktop + RTX 5060，镜像内 torch 2.11.0+cu128；FunASR 与 ct-punc 均加载为 `device=cuda:0`，模型预热约 52s，GPU 显存占用约 7.2GB/8GB。 |
+| S6 | 部分通过 | 脚本发布 16kHz 测试 WAV 后，`rtc-transcript-159293` 收到两条 final；浏览器实时麦克风仍待人工。 |
+| S7 | 通过 | 转写文本「欢迎大家来体验达摩院推出的语音识别模型。」含 room/participant/track/segment/时间戳/engine 字段。 |
+| S9 | 通过 | 两轮音频均在静音段后完整落 final，无末字截断。 |
+| S10 | 部分通过 | `setSubtitle=false` 与 `closeRoom` 返回正常；关会瞬间末句落 sink 仍未单独压测。 |
+
+- `stt.device=auto`：CUDA 探测失败、CPU 版 torch 或模型在 GPU 加载异常时自动降级 CPU；新增 `tests/test_stt_settings.py` 覆盖 auto/cuda/cpu 三条分支。
+- 构建使用 Tencent PyPI 镜像与 cu128 轮子；容器通过 `host.docker.internal` 访问宿主原生 LiveKit/Redis/Ollama，并通过 `--gpus all`（compose `deploy.resources`）获得显卡。
+- 已知限制：8GB 显存同时加载 ASR+标点后余量约 0.9GB，不适合再并行第二个大模型；CPU 镜像 `stt-worker-cpu` 未在本轮构建验证。
+
 **已知修复**：MCS→worker 使用 `trust_env=False` 绕过系统代理；纪要生成 300s 超时；字幕关闭容错。

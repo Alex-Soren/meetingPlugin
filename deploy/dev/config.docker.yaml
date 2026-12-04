@@ -28,7 +28,7 @@ livekit:
 
 stt:
   engine: "funasr"
-  device: "cpu"
+  device: "auto"
   model_dir: "/models"
   ollama_url: "http://ollama:11434"
   summary_model: "qwen2.5:3b"

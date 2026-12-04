@@ -15,6 +15,7 @@
   - **host token**（`kind=host`）：创建/预约时下发给创建者，用于主持人重新入会、修改/取消预约；普通会话 token 不能冒充。
   - **管理员 JWT**（`role=admin`）：仅用于 SFU 注册/心跳/节点列表/drain 等管理面。
 - 主持人权威：以 DB `creator_id` 为准；创建者入会必须同时持有 host token。会中操作再校验会话 token 的 subject。
+- **demo 例外**：`GET /mcs-api/room/summaryPublic` 对 `status=2` 的已结束会议公开只读，便于首页展示历史纪要；房间号可枚举，生产必须改为 host/成员鉴权或分享链接。公开接口不提供匿名生成，避免被刷 Ollama。
 - 房间会话 token 默认 12 小时、host token 默认 30 天；密钥生产必须通过 `MEETING_JWT_SECRET` 注入，多 MCS 实例共用。
 - STT worker 控制面在跨机部署时必须设置 `stt.worker_token`，MCS 用 `X-Worker-Token` 调用；默认只监听 `127.0.0.1`。
 - 入会 token 由 MCS 用 SFU api_key/secret 签发；**不把全局密钥下发给客户端或 STT**。

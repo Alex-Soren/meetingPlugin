@@ -41,8 +41,8 @@ python scripts/fetch_livekit.py --version 1.13.11 --platform windows-amd64
 Windows 宿主
   ├─ LiveKit 原生进程（:7880/:7881/:7882）
   ├─ MCS 原生进程（:18000）
-  ├─ STT worker 原生进程（:18090）
-  └─ Docker Desktop：PostgreSQL(:55432) + Redis(:56379)
+  ├─ Docker Desktop：PostgreSQL(:55432) + Redis(:56379) + STT worker CUDA(:18090)
+  └─ npm/Vite 前端（:8010）
 ```
 
 步骤：
@@ -55,10 +55,26 @@ docker compose -f deploy/local/docker-compose.local.yml up -d postgres redis
 python scripts/fetch_livekit.py
 
 # 3. 启动原生 LiveKit（自动生成 deploy/livekit.native.yaml）
+# PowerShell
 powershell -File scripts/run_livekit_native.ps1 -NodeIp 192.168.20.97
+# Windows Git Bash（等价）
+./scripts/run_livekit_native.sh --node-ip 192.168.20.97
+
+# 4. STT worker 用 Docker CUDA（复用宿主原生 LiveKit/Redis/Ollama）
+docker compose --env-file deploy/dev/.env.dev \
+  -f deploy/local/docker-compose.local.yml \
+  -f deploy/local/docker-compose.stt-native.yml \
+  --profile ai up -d --build stt-worker
 ```
 
 `-NodeIp` 必须是**客户端可达的宿主 LAN IP**，不能填 `127.0.0.1`（除非只允许本机客户端）。
+
+STT 容器的网络约定：
+
+- `config.stt-native.yaml` 把 LiveKit/Redis/Ollama/PostgreSQL 都指向 `host.docker.internal`，不依赖 compose 内的同名服务容器。
+- `deploy/local/docker-compose.stt-native.yml` 声明 `nvidia` GPU reservation，并复用仓库 `models/` 作为模型缓存。
+- `stt.device=auto`：容器内 CUDA 可用时走 GPU；CPU 版 torch、驱动缺失或内核不兼容时自动降级 CPU。
+- Docker 拿不到 GPU 时改用 `--profile ai-cpu` 启动 `stt-worker-cpu`（CPU 镜像，同一份代码）。
 
 ### 3.2 Linux 单机
 

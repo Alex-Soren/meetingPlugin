@@ -77,6 +77,8 @@ class RoomInfo(BaseModel):
     creator_id: str = ""
     creator_name: str = ""
     has_password: bool = False
+    # 已结束会议是否已有纪要（首页据此决定是否显示「纪要」）
+    has_summary: bool = False
     sfu_id: str = ""
     max_participants: int = 0
     attributes: RoomAttributes = Field(default_factory=RoomAttributes)

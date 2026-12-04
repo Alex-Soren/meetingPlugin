@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Empty, List, Modal, Spin, Tag, Typography } from 'antd'
-import { generateSummary, getSummary } from '../api/client'
+import {
+  generateHostSummary,
+  generateSummary,
+  getHostSummary,
+  getPublicSummary,
+  getSummary,
+} from '../api/client'
 import type { SummaryResult } from '../api/client'
 import '../styles/SummaryPanel.css'
 
@@ -12,14 +18,18 @@ interface SummaryData {
   action_items?: Array<{ owner?: string; task?: string; due?: string }>
 }
 
+type SummaryMode = 'session' | 'host' | 'public'
+
 interface Props {
   open: boolean
   roomNum: string
   userId: string
+  /** session：会中会话 token；host：首页 host token；public：已结束会议公开只读。 */
+  mode?: SummaryMode
   onClose: () => void
 }
 
-export default function SummaryPanel({ open, roomNum, userId, onClose }: Props) {
+export default function SummaryPanel({ open, roomNum, userId, mode = 'session', onClose }: Props) {
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState('')
@@ -37,7 +47,13 @@ export default function SummaryPanel({ open, roomNum, userId, onClose }: Props) 
     setEmpty(false)
     setSummary(null)
 
-    getSummary(roomNum, userId)
+    const load =
+      mode === 'public'
+        ? () => getPublicSummary(roomNum)
+        : mode === 'host'
+          ? () => getHostSummary(roomNum)
+          : () => getSummary(roomNum, userId)
+    load()
       .then((result: SummaryResult) => {
         if (!alive) return
         const content = (result.content || {}) as SummaryData
@@ -54,13 +70,16 @@ export default function SummaryPanel({ open, roomNum, userId, onClose }: Props) 
     return () => {
       alive = false
     }
-  }, [open, roomNum, userId])
+  }, [open, roomNum, userId, mode])
 
   function generate() {
+    if (mode === 'public') return
     setGenerating(true)
     setLoading(true)
     setError('')
-    generateSummary(roomNum, userId)
+    const run =
+      mode === 'host' ? () => generateHostSummary(roomNum) : () => generateSummary(roomNum, userId)
+    run()
       .then((result: SummaryResult) => {
         if (!openRef.current) return
         const content = (result.content || {}) as SummaryData
@@ -79,7 +98,15 @@ export default function SummaryPanel({ open, roomNum, userId, onClose }: Props) 
   }
 
   return (
-    <Modal open={open} onCancel={onClose} footer={null} width={720} title="会议纪要">
+    <Modal
+      open={open}
+      onCancel={onClose}
+      footer={null}
+      width={720}
+      title="会议纪要"
+      className="lg-modal glass-modal"
+      centered
+    >
       {loading && (
         <div className="summary-loading">
           <Spin />
@@ -87,12 +114,15 @@ export default function SummaryPanel({ open, roomNum, userId, onClose }: Props) 
         </div>
       )}
       {!loading && error && <Alert type="warning" showIcon message={error} />}
-      {!loading && !error && empty && !summary && (
+      {!loading && !error && empty && !summary && mode !== 'public' && (
         <Empty description="暂无纪要">
           <Button type="primary" onClick={generate}>
             生成纪要
           </Button>
         </Empty>
+      )}
+      {!loading && !error && empty && !summary && mode === 'public' && (
+        <Empty description="暂无纪要" />
       )}
       {!loading && !error && !empty && !summary && <Empty description="暂无纪要" />}
       {!loading && summary && (

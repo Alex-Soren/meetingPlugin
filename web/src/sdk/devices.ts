@@ -1,3 +1,5 @@
+import { assertMediaAccess } from './mediaSupport'
+
 /** 设备选择与权限（入会前检测与会中共用）。 */
 
 export interface DeviceSettings {
@@ -49,9 +51,7 @@ export async function enumerateDevices(): Promise<MediaDeviceInfo[]> {
 }
 
 export async function requestDevicePermission(): Promise<void> {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error('当前浏览器不支持媒体设备访问')
-  }
+  assertMediaAccess()
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true })
   stream.getTracks().forEach((track) => track.stop())
 }

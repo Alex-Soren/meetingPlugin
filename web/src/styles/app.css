@@ -127,7 +127,8 @@
 /* antd 弹层在玻璃主题下的补充（旧 theme 已把容器设为透明） */
 .glass-modal .ant-modal-content {
   color: var(--glass-ink);
-  background: rgb(18 20 26 / 0.9);
+  /* 弹窗文字密集：用接近实色的面板，避免视频透过影响阅读 */
+  background: var(--panel-solid) !important;
   -webkit-backdrop-filter: blur(24px) saturate(130%);
   backdrop-filter: blur(24px) saturate(130%);
   border: 1px solid var(--glass-line);

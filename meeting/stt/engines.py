@@ -15,7 +15,7 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from .settings import STTSettings
+from .settings import STTSettings, resolve_device
 
 logger = logging.getLogger(__name__)
 
@@ -41,18 +41,29 @@ class _FunASRModelHolder:
     def __init__(self, model: str, device: str) -> None:
         from funasr import AutoModel
 
-        logger.info("loading FunASR model=%s device=%s", model, device)
-        self.model = AutoModel(model=model, device=device, disable_update=True)
+        self.device = resolve_device(device)
+        logger.info("loading FunASR model=%s device=%s", model, self.device)
+        try:
+            self.model = AutoModel(model=model, device=self.device, disable_update=True)
+        except Exception:
+            if not self.device.startswith("cuda"):
+                raise
+            logger.exception("FunASR 在 %s 加载失败，降级 CPU 重试", self.device)
+            self.device = "cpu"
+            self.model = AutoModel(model=model, device="cpu", disable_update=True)
         self.infer_lock = threading.Lock()
 
     @classmethod
     def get(cls, model: str, device: str) -> _FunASRModelHolder:
-        key = (model, device)
+        resolved = resolve_device(device)
         with cls._lock:
-            holder = cls._instances.get(key)
+            holder = cls._instances.get((model, resolved))
             if holder is None:
-                holder = cls(model, device)
-                cls._instances[key] = holder
+                holder = cls(model, resolved)
+                cls._instances[(model, resolved)] = holder
+                if holder.device != resolved:
+                    # 构造期降级过：同时按实际设备缓存，避免下次再撞一次 CUDA。
+                    cls._instances[(model, holder.device)] = holder
             return holder
 
 
@@ -180,8 +191,8 @@ def preload_engine(settings: STTSettings) -> str:
     """入会前预热，避免第一条轨道丢开头音频；auto 模式 FunASR 失败回落 sherpa。"""
     if settings.engine in ("auto", "funasr"):
         try:
-            _FunASRModelHolder.get(settings.funasr_model, settings.device)
-            logger.info("engine preloaded: funasr")
+            holder = _FunASRModelHolder.get(settings.funasr_model, settings.device)
+            logger.info("engine preloaded: funasr device=%s", holder.device)
             return "funasr"
         except Exception:
             if settings.engine == "funasr":
@@ -202,18 +213,28 @@ class _PunctuationHolder:
     def __init__(self, model: str, device: str) -> None:
         from funasr import AutoModel
 
-        logger.info("loading punctuation model=%s device=%s", model, device)
-        self.model = AutoModel(model=model, device=device, disable_update=True)
+        self.device = resolve_device(device)
+        logger.info("loading punctuation model=%s device=%s", model, self.device)
+        try:
+            self.model = AutoModel(model=model, device=self.device, disable_update=True)
+        except Exception:
+            if not self.device.startswith("cuda"):
+                raise
+            logger.exception("标点模型在 %s 加载失败，降级 CPU 重试", self.device)
+            self.device = "cpu"
+            self.model = AutoModel(model=model, device="cpu", disable_update=True)
         self.lock = threading.Lock()
 
     @classmethod
     def get(cls, model: str, device: str) -> _PunctuationHolder:
-        key = (model, device)
+        resolved = resolve_device(device)
         with cls._lock:
-            holder = cls._instances.get(key)
+            holder = cls._instances.get((model, resolved))
             if holder is None:
-                holder = cls(model, device)
-                cls._instances[key] = holder
+                holder = cls(model, resolved)
+                cls._instances[(model, resolved)] = holder
+                if holder.device != resolved:
+                    cls._instances[(model, holder.device)] = holder
             return holder
 
     def restore(self, text: str) -> str:

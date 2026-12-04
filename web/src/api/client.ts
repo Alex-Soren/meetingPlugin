@@ -219,6 +219,34 @@ export async function generateSummary(roomNum: string, userId: string): Promise<
   )
 }
 
+/** 首页历史列表：用 host token 读取已结束会议纪要。 */
+export async function getHostSummary(roomNum: string): Promise<SummaryResult> {
+  const token = getHostToken(roomNum)
+  return request<SummaryResult>(
+    `/mcs-api/room/summaryByHost?room_num=${encodeURIComponent(roomNum)}`,
+    undefined,
+    token,
+  )
+}
+
+export async function generateHostSummary(roomNum: string): Promise<SummaryResult> {
+  const token = getHostToken(roomNum)
+  return request<SummaryResult>(
+    `/mcs-api/room/summaryByHost?room_num=${encodeURIComponent(roomNum)}`,
+    jsonPost({ generate: true }, token),
+    token,
+  )
+}
+
+/** demo：首页公开只读已结束会议纪要，无需 token。 */
+export async function getPublicSummary(roomNum: string): Promise<SummaryResult> {
+  return request<SummaryResult>(
+    `/mcs-api/room/summaryPublic?room_num=${encodeURIComponent(roomNum)}`,
+    undefined,
+    '',
+  )
+}
+
 export async function scheduleRoom(
   params: Partial<ScheduleRoomParams> & { scheduled_start: string },
 ): Promise<RoomInfo> {

@@ -39,6 +39,8 @@ def build_join_token(
         room=room,
         can_publish=can_publish,
         can_subscribe=True,
+        # 成员举手/改名等前端 setAttributes 需要该权限
+        can_update_own_metadata=True,
         hidden=hidden,
         agent=agent,
     )

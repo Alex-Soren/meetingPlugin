@@ -60,8 +60,11 @@ docker compose -f deploy/local/docker-compose.local.yml up -d postgres redis
 # 下载官方二进制到项目 .runtime/livekit（当前系统；--all 下载全部平台）
 python scripts/fetch_livekit.py
 
-# Windows
+# Windows PowerShell
 powershell -File scripts/run_livekit_native.ps1 -NodeIp 192.168.20.97
+
+# Windows Git Bash（与 PowerShell 等价，前台直接看 SFU 日志）
+./scripts/run_livekit_native.sh --node-ip 192.168.20.97
 
 # Linux
 ./scripts/run_livekit_native.sh --node-ip 192.168.1.10
@@ -90,16 +93,32 @@ Windows 上 `localhost` 可能优先解析到 `::1`，而 Docker Desktop 只转�
 
 ## 字幕与纪要（STT worker）
 
+推荐用 Docker Desktop 跑 CUDA 版 STT（LiveKit 仍是宿主原生二进制）：
+
+```bash
+docker compose --env-file deploy/dev/.env.dev \
+  -f deploy/local/docker-compose.local.yml \
+  -f deploy/local/docker-compose.stt-native.yml \
+  --profile ai up -d --build stt-worker
+```
+
+- 镜像默认安装 cu128 版 PyTorch（RTX 50 系可用）；`stt.device=auto` 会先探测 CUDA，运行时不可用自动降级 CPU。
+- GPU 不可用时改用 CPU 镜像：把 `--profile ai` 换成 `--profile ai-cpu`，服务名换成 `stt-worker-cpu`。
+- 容器通过 `host.docker.internal` 连接宿主原生 LiveKit `:7880`、Redis `:56379`、Ollama `:11434`，并复用仓库 `models/` 缓存。
+- 国内网络可在 `deploy/dev/.env.dev` 设置 `STT_PYTHON_BASE` / `STT_PIP_INDEX_URL` / `STT_POETRY_SOURCE_URL`，指向可用的基础镜像与 PyPI 镜像站。
+
+本机进程方式（无 Docker GPU 时兜底）：
+
 ```bash
 # 重依赖（livekit rtc / funasr / sherpa / numpy）
 poetry install --extras stt
-# FunASR 还需要 PyTorch（CPU 版示例；GPU 按 CUDA 版本安装）
+# FunASR 还需要 PyTorch；CPU 版示例，GPU 本机进程按 CUDA 版本安装
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 # 启动 worker（控制面 :18090，同时提供 /v1/jobs、/v1/summary）
 poetry run meeting stt
 ```
 
-- 引擎与模型在 `config.yaml` 的 `stt` 段配置（`engine=funasr|sherpa|auto`、`device`、`funasr_model`、`sherpa_model_dir`）；FunASR 首次使用会加载/下载模型。
+- 引擎与模型在 `config.yaml` 的 `stt` 段配置（`engine=funasr|sherpa|auto`、`device=auto|cuda:0|cpu`、`funasr_model`、`sherpa_model_dir`）；FunASR 首次使用会加载/下载模型。
 - 纪要需要 Ollama：`stt.ollama_url`（默认 `http://localhost:11434`）与 `stt.summary_model`（默认 `qwen2.5:3b`）。
 - 会中主持人点「字幕」：MCS 校验主持人 → 写房间 metadata → 调 worker 启停 Agent；普通成员只能本地显隐。
 - 会后点「纪要」：MCS 代理 worker 读取 Redis 转写生成结构化纪要。
@@ -123,6 +142,8 @@ npm install
 npm run build
 npm run dev                                # http://localhost:8010
 ```
+
+> 摄像头/麦克风只在安全上下文可用：本机用 `http://localhost:8010`；使用 LAN IP 调试需在 `chrome://flags/#unsafely-treat-insecure-origin-as-secure` 放行该地址，或改用 HTTPS + wss。详见 [docs/onboarding.md](docs/onboarding.md#3-本地启动顺序windows-示例)。
 
 ## 目录
 

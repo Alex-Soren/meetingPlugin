@@ -137,6 +137,16 @@ async def generate_summary(session: AsyncSession, room_num: str, user_id: str, g
     return await _worker_request("GET", f"/v1/summary/{room_num}")
 
 
+async def get_public_summary(session: AsyncSession, room_num: str) -> dict[str, Any]:
+    """demo：首页公开只读已结束会议纪要；仅 status=2，避免暴露会中内容。"""
+    meeting = await session.scalar(select(Meeting).where(Meeting.room_num == room_num))
+    if meeting is None:
+        raise NotFoundError("room not found")
+    if meeting.status != 2:
+        raise ForbiddenError("summary is only public for ended meetings")
+    return await _worker_request("GET", f"/v1/summary/{room_num}")
+
+
 _close_tasks: dict[str, asyncio.Task[None]] = {}
 
 
