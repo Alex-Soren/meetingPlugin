@@ -47,4 +47,11 @@
 | S9 | 通过 | 样例末句完整，`finish()` 冲刷有效。 |
 | S10 | 部分通过 | setSubtitle 关闭在房间已回收时仍返回 200；末句 closeRoom 瞬间落 sink 未单独压测。 |
 
+**2026-12-04 · worker 鉴权与收尾**
+
+- worker 控制面支持 `X-Worker-Token`（`stt.worker_token` / `MEETING_STT_WORKER_TOKEN`），`/health` 保持开放；MCS 调用自动带 header。
+- 取消/关会时 `TrackSession` 在退出前刷出缓冲与最后一句；轨道任务结束后从字典移除，避免长会议内存增长。
+- Redis sink 增加连接/读写超时与 3 次退避重试；纪要生成增加房间级锁，避免关会收尾与空闲 worker 重复生成。
+- 单测覆盖 worker token 中间件；真实关会末句落 sink 仍待压测。
+
 **已知修复**：MCS→worker 使用 `trust_env=False` 绕过系统代理；纪要生成 300s 超时；字幕关闭容错。

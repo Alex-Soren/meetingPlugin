@@ -15,15 +15,16 @@
 
 | 编号 | 判据 | 验证 | 预期 |
 |---|---|---|---|
-| D7 | 应用镜像 | `docker compose --profile app up -d` | mcs/web 起来，mcs /health 200 |
+| D7 | 应用镜像 | `docker compose --profile app up -d --build` | mcs 跑迁移、/health 200；web 经 nginx 反代 API/信令 |
 | D8 | 反向代理 | 经 nginx 访问 /mcs-api 与 /rtc | API 正常；ws 可升级 |
+| D8b | STT 服务 | `--profile ai up -d --build` | worker /health 200；MCS 带 worker token 可调 /v1/jobs |
 
 ## 阶段 6 判据
 
 | 编号 | 判据 | 验证 | 预期 |
 |---|---|---|---|
-| D9 | K8s 部署 | Helm install | Pod 就绪；SFU headless DNS 可被发现 |
-| D10 | 弹性 | 扩容/缩容演练 | HPA 扩；drain 缩不中断会议 |
+| D9 | K8s 清单 | `kubectl apply -f deploy/k8s/` | Pod 就绪；SFU headless DNS 可被发现；Ingress `/rtc` 可升级 |
+| D10 | 弹性 | 扩容/缩容演练 | 当前未实现 HPA；容量不足返回 503，缩容需先 drain |
 
 ## 未覆盖需人工
 
@@ -33,6 +34,14 @@
 ## 交付记录
 
 **2026-12-03 · 阶段 2**：D1–D6 通过（compose 校验、postgres/redis/livekit 健康、UDP mux + node_ip 说明、密钥不入库、restart 策略）。D7 应用镜像未构建（profile `app`）；D8 反代待 阶段 6。
+
+**2026-12-04 · compose/K8s 信令与鉴权补全**
+
+- compose `app` profile 补齐 Alembic 迁移、数据库/Redis/LiveKit/worker token 环境变量；web 镜像内置 nginx 代理 `/mcs-api`、`/rtc`；新增 `stt-worker`（`ai` profile）。
+- K8s 增加 `livekit` ClusterIP Service + Ingress `/rtc`、`public_ws_url`、CPU STT、模型可写 PVC、Ollama 清单、worker token Secret。
+- `.dockerignore` 避免把 host `node_modules`/`.venv`/密钥打进镜像。
+- 已验证 `docker compose config` 通过；应用镜像未在本机完整构建，K8s 未在真实集群 apply，均标记待人工。
+- 离线包脚本增加危险输出目录保护与镜像架构说明。
 
 **2026-12-04 · 原生 LiveKit 与混合部署**
 

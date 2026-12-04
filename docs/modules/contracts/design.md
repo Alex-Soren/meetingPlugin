@@ -34,7 +34,7 @@ poetry run meeting export-openapi
 cd web && npx openapi-typescript ../contracts/openapi.yaml -o src/api/schema.d.ts
 ```
 
-（阶段 2 起在 web/package.json 增加 `generate:api` 脚本。）
+（当前未在 `web/package.json` 封装 `generate:api`，以这两条命令为准；后续可加 npm 脚本。）
 
 ## 5. 当前覆盖
 

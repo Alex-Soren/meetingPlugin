@@ -60,9 +60,9 @@ meeting/core/      redis / security / errors
 
 ## 7. 节点发现与指标（阶段 4）
 
-- 发现：compose 配置清单 / K8s headless DNS / 启动自注册。
+- 发现：`config.yaml` 的 `livekit.nodes` 清单；K8s 地址用 headless Service DNS，节点列表仍由配置维护。
 - 指标：MCS 周期拉官方 Prometheus `livekit_*` + `RoomService.ListRooms`，换算负载。
-- 注册表：Redis `rtc-sfu-<id>` + `rtc-sfu-ids`；掉线超时置 offline。
+- 注册表：`NodeRegistry` 进程内保存在线/负载/drain 状态，周期刷新；不做 Redis 注册表或启动自注册。
 
 ## 8. webhook（阶段 2 起）
 
@@ -75,7 +75,7 @@ meeting/core/      redis / security / errors
 | 表 | 内容 |
 |---|---|
 | meeting | 号/名/密码/人数/metadata/status/creator_id/**sfu_id**/预约与实起止 |
-| sfu_node | 节点静态信息与容量（动态负载在 Redis） |
+| sfu_node | 节点静态信息与容量（当前调度主要读配置 + 进程内 registry） |
 | summary | 纪要（需要历史查询时） |
 | user | 用户名/口令哈希/角色 |
 

@@ -12,18 +12,18 @@ meetingPlugin 是基于**官方 LiveKit（零 fork）**的纯会议系统：单 
 |---|---|
 | `meeting/main.py` | FastAPI app（路由注册、/health、OpenAPI） |
 | `meeting/cli.py` | Typer CLI：run / migrate / stt / export-openapi / config-check / sync-skills |
-| `meeting/config.py` | pydantic-settings 读 `config.yaml` + 环境覆盖 |
+| `meeting/config.py` | Pydantic 模型 + YAML 加载 + 环境变量覆盖（非 pydantic-settings） |
 | `meeting/schemas/` | **契约单一源**（Pydantic v2），FastAPI 由此自动生成 OpenAPI |
-| `meeting/api/` | 路由层（薄）：触发校验 + 调 services |
+| `meeting/api/` | 路由层（薄）：参数校验 + 调 services；鉴权依赖在 `deps.py` |
 | `meeting/services/` | 业务层：room / scheduler(池调度) / registry / livekit / stt_control |
 | `meeting/db/` | SQLAlchemy 2.x models + session + Alembic（`meeting/db/alembic.ini`） |
-| `meeting/core/` | redis / security(JWT) / errors |
-| `meeting/stt/` | 字幕引擎与 worker（重依赖在可选组 `stt`，阶段 5 落地） |
+| `meeting/core/` | redis / security(房间 token/JWT) / errors |
+| `meeting/stt/` | 字幕引擎与 worker（重依赖在可选组 `stt`） |
 | `meeting/worker.py` | STT worker 入口（双入口②） |
-| `deploy/` | compose（local/dev）、livekit.yaml、nginx.conf |
+| `deploy/` | compose（local/dev）、livekit.yaml、nginx.conf、K8s 清单 |
 | `contracts/` | 由 schemas 导出的 OpenAPI（前端 client 生成源） |
 | `web/` | React 三端 + src-tauri |
-| `docs/` | architecture / constraints / modules / phases / prompt / changelog |
+| `docs/` | onboarding / architecture / constraints / modules / phases / prompt / changelog |
 
 ## 3. 常用命令
 
@@ -71,8 +71,9 @@ cd web && npm install && npm run build
 ## 6. 配置体系
 
 - 单一入口 `config.yaml`（由 `config_example.yaml` 复制）；`MEETING_CONFIG` 可指定路径。
-- 环境变量覆盖敏感项（如 `MEETING_DATABASE_URL`、`MEETING_REDIS_URL`、`MEETING_LIVEKIT_API_SECRET`）。
-- compose 用 `deploy/dev/.env.dev` 注入组件口令；应用配置仍走 `config.yaml`。
+- 环境变量覆盖敏感/部署项：`MEETING_DATABASE_URL`、`MEETING_REDIS_URL`、`MEETING_LIVEKIT_API_KEY`、`MEETING_LIVEKIT_API_SECRET`、`MEETING_JWT_SECRET`、`MEETING_STT_WORKER_TOKEN`、`MEETING_LIVEKIT_PUBLIC_WS_URL`。
+- 本地进程用根目录 `config.yaml`；compose 应用栈用 `deploy/dev/config.docker.yaml` + `deploy/dev/.env.dev`（或 `--env-file`）注入数据库/Redis/LiveKit/worker token。
+- dev 未设置 JWT 密钥时生成并复用 `.meeting-dev-jwt-secret`（已 gitignore）；生产必须用 `MEETING_JWT_SECRET`。
 - 配置模型在 `meeting/config.py`，新增字段必须同步模板与约束文档。
 
 ## 7. 回归门禁

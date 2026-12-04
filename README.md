@@ -111,7 +111,7 @@ poetry run pytest
 poetry run ruff check .
 poetry run mypy meeting
 poetry run meeting config-check
-poetry run meeting create-user alice your-{{password}} host   # JWT 鉴权账号（把 your-{{password}} 换成真实口令）
+poetry run meeting create-user admin your-{{password}} admin   # 管理员账号（仅 SFU 管理面）（把 your-{{password}} 换成真实口令）
 poetry run meeting export-openapi          # 导出 contracts/openapi.yaml
 ```
 
@@ -137,6 +137,7 @@ docs/              architecture / constraints / modules(设计+验收) / phases(
 
 ## 文档
 
+- 新会话/新目录接手：[docs/onboarding.md](docs/onboarding.md)
 - 架构总览：[docs/architecture.md](docs/architecture.md)
 - 约束细则：[docs/constraints/](docs/constraints/)
 - 分模块验收：[docs/modules/](docs/modules/)

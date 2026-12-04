@@ -11,7 +11,7 @@
 | P6-01 | 移动 H5 | 手机浏览器入会 | 布局可用、触摸正常、媒体权限正常 |
 | P6-02 | 桌面壳 | Tauri 构建并运行 | 可入会；麦克风/摄像头/屏幕权限正常 |
 | P6-03 | 生产 compose | 起完整栈 | nginx 反代 /mcs-api 与 /rtc 正常 |
-| P6-04 | K8s | Helm 安装 | Pod 就绪；SFU headless DNS 可发现 |
+| P6-04 | K8s | `kubectl apply -f deploy/k8s/` | Pod 就绪；SFU headless DNS 可发现；Ingress `/rtc` 可升级 |
 | P6-05 | 弹性 | HPA 扩容、drain 缩容 | 扩容生效；缩容不中断会议 |
 | P6-06 | 可观测 | Prometheus 抓取 MCS/SFU | 关键指标可见；告警规则可用 |
 | P6-07 | 压测 | 目标并发会议 | 延迟/错误率在阈值内 |

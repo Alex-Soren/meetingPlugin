@@ -56,8 +56,8 @@ Web / 移动H5 / 桌面壳（同一 React + 官方 livekit-client + 业务薄封
 - **选点**：MCS 在新房间首次入会时，从在线池按负载打分选一台（`meeting/services/scheduler.py`）。
   - `balanced`：取最闲；`concentrated`：取最满（填满一台再开下一台，便于低峰 drain）。
 - **指标**：MCS 拉各 SFU 官方 Prometheus（`livekit_*`）+ `RoomService.ListRooms`，自算负载；SFU 侧零自研。
-- **发现**：单机 compose 用配置清单；K8s 用 headless Service DNS 按 pod 发现（阶段 4）。
-- **弹性**：全池超水位扩容；缩容必须 drain（停接新房→等房间结束→下线）。
+- **发现**：单机 compose / K8s 目前都用 `livekit.nodes` 配置清单；K8s 地址用 headless Service DNS，节点列表仍由配置维护。
+- **弹性**：容量不足时新房间直接返回 503，不再回退超卖节点；扩容需增加节点并更新 `livekit.nodes`，缩容先 drain。当前未内置自动扩缩容。
 - **故障**：节点挂 → 该节点房间断 → 客户端重连 → MCS 重分配健康节点 → 换节点重入。
 - **容量约束**：单房间人数上限 = 单节点安全水位；超大房（阶段 4）可独占节点。
 
@@ -93,13 +93,13 @@ schemas ──FastAPI──▶ /openapi.json ──meeting export-openapi──�
 | 位置 | 内容 |
 |---|---|
 | PostgreSQL | meeting（含 sfu_id）/ sfu_node / summary / user；Alembic 版本化迁移 |
-| Redis | SFU 在线+负载、房间运行时、转写流 `rtc-transcript-<room>`、号码池、clientId |
+| Redis | 转写流 `rtc-transcript-<room>`、纪要缓存；SFU 负载在 MCS 进程内 registry 维护，不落 Redis |
 
 ## 9. 部署
 
 - 单机：`docker compose -f deploy/local/docker-compose.local.yml up -d`；Docker `restart` 替代看门狗。
 - LiveKit：单 UDP mux `udp_port: 7882` + `node_ip` 设为客户端可达宿主 IP。
-- 多机：K8s + Helm（阶段 6）。
+- 多机：K8s 原生清单（`deploy/k8s/`）：LiveKit hostNetwork + Ingress `/rtc`，MCS/STT/Web Deployment；生产可替换为托管数据库与 HPA。
 
 ## 10. 阶段路线
 

@@ -6,11 +6,12 @@
 
 | 文档 | 内容 |
 |---|---|
+| [onboarding.md](onboarding.md) | **新会话 / 新目录接手清单**：工作目录、本地必需文件、启动顺序、密钥、鉴权速查、门禁、已知限制 |
 | [architecture.md](architecture.md) | **架构总览**：目标边界、组件与官方依赖（零 fork）、一房一 SFU 池化、契约单一源、双入口、三端、存储、部署、阶段路线、风险 |
 | [constraints/architecture.md](constraints/architecture.md) | 架构硬约束：零 fork、一房一 SFU、池调度只依赖官方指标、契约单一源、双入口、不做的组件 |
 | [constraints/coding.md](constraints/coding.md) | 编码约束：Python 3.13、异步纪律、分层、Pydantic/SQLAlchemy、质量门禁、命名 |
 | [constraints/api.md](constraints/api.md) | API 契约约束：单一来源、路径、统一响应、鉴权、字段校验、文档联动 |
-| [constraints/security.md](constraints/security.md) | 安全约束：密钥与配置、JWT、SFU token 权限、webhook 验签、传输、审计 |
+| [constraints/security.md](constraints/security.md) | 安全约束：密钥与配置、房间会话/host token、admin JWT、worker token、SFU token 权限、webhook 验签、传输、审计 |
 | [constraints/documentation.md](constraints/documentation.md) | 文档语言与写作约束：项目自有文档中文、状态词中文、第三方引用例外、检查项 |
 
 ## 分模块设计与验收

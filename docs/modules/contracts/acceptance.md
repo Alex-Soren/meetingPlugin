@@ -15,7 +15,7 @@
 
 | 编号 | 判据 | 验证 | 预期 |
 |---|---|---|---|
-| C7 | 生成脚本 | `cd web && npm run generate:api` | 一条命令完成导出+生成 |
+| C7 | 生成脚本 | `meeting export-openapi && cd web && npx openapi-typescript ../contracts/openapi.yaml -o src/api/schema.d.ts` | 一条链完成导出+生成（当前无 npm 包装脚本） |
 | C8 | 破坏性变更流程 | 评审一次契约变更 | docs/api、changelog、前端生成物同步更新 |
 
 ## 未覆盖需人工
