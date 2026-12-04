@@ -2,6 +2,24 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-04 · 补齐旧 MCS 收尾能力
+
+**提交**：`8f81e4b`（feat(mcs): 补齐关会收尾、重启对账与成员查询）。
+
+**更新**：
+- `closeRoom` 成功后后台执行 `DELETE /v1/jobs/{room}` 停字幕，再 `POST /v1/summary/{room}` 立即生成纪要；无转写 404 忽略，重复触发按房间去重。
+- MCS 启动增加 `recover_running_rooms()`：按节点 `ListRooms` 对账 `status=1` 记录，SFU 已不存在的房间置为 `status=2`；节点不可达时保留原状。
+- 新增 `GET /mcs-api/room/members`：从 LiveKit 在线参与者映射成员列表，过滤 `hidden` 与 `stt-*` Agent，返回昵称、用户 ID、主持人、麦克风/摄像头、举手状态。
+- 重新导出 OpenAPI 与 TS 类型；补充 MCS 设计/验收记录。
+
+**新特性**：
+- 关会后字幕 job 不再悬挂，纪要无需等空闲扫描；MCS 重启后的残留会议会自动收口；服务端可查询在线成员。
+
+**遗留**：
+- 旧观察者/指导者扩展角色、提醒、异常关房、监控/节点管理接口未迁移（按范围裁剪）。
+
+**验收**：单测 35/35、ruff/mypy 零错误；实测关会 `DELETE /v1/jobs` 200 + 无转写 summary 404 跳过；`GET /room/members` 200；OpenAPI/TS 生成通过。
+
 ## 2026-12-04 · 设备检测状态机下沉 SDK
 
 **提交**：`20c8d24`（refactor(web): 设备检测接入 SDK 状态机）。
