@@ -8,11 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from meeting.config import get_settings
 
+# 进程级单例：第一个请求/命令执行时才真正创建连接池。
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
 def get_engine() -> AsyncEngine:
+    """按 config.yaml 的异步 URL 创建引擎；pool_pre_ping 自动剔除失效连接。"""
     global _engine
     if _engine is None:
         database = get_settings().database
@@ -26,6 +28,7 @@ def get_engine() -> AsyncEngine:
 
 
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """创建会话工厂；expire_on_commit=False 便于提交后继续读取对象属性。"""
     global _session_factory
     if _session_factory is None:
         _session_factory = async_sessionmaker(get_engine(), expire_on_commit=False)
@@ -33,7 +36,7 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
-    """FastAPI 依赖：请求级会话。"""
+    """FastAPI 依赖：每个请求一个会话，退出时自动关闭。"""
     factory = get_session_factory()
     async with factory() as session:
         yield session
