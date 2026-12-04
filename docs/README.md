@@ -6,7 +6,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [architecture.md](architecture.md) | **架构总览**：目标边界、组件与官方依赖（零 fork）、一房一 SFU 池化、契约单一源、双入口、三端、存储、部署、复用/丢弃、阶段路线、风险 |
+| [architecture.md](architecture.md) | **架构总览**：目标边界、组件与官方依赖（零 fork）、一房一 SFU 池化、契约单一源、双入口、三端、存储、部署、阶段路线、风险 |
 | [constraints/architecture.md](constraints/architecture.md) | 架构硬约束：零 fork、一房一 SFU、池调度只依赖官方指标、契约单一源、双入口、不做的组件 |
 | [constraints/coding.md](constraints/coding.md) | 编码约束：Python 3.13、异步纪律、分层、Pydantic/SQLAlchemy、质量门禁、命名 |
 | [constraints/api.md](constraints/api.md) | API 契约约束：单一来源、路径、统一响应、鉴权、字段校验、文档联动 |

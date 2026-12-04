@@ -101,12 +101,11 @@ schemas ──FastAPI──▶ /openapi.json ──meeting export-openapi──�
 - LiveKit：单 UDP mux `udp_port: 7882` + `node_ip` 设为客户端可达宿主 IP。
 - 多机：K8s + Helm（阶段 6）。
 
-
-## 11. 阶段路线
+## 10. 阶段路线
 
 P1 框架（本阶段）→ P2 会议核心 → P3 会议功能 → P4 SFU 池调度 → P5 字幕+纪要 → P6 三端+运维。每阶段按 `docs/phases/phase-N.md` 验收。
 
-## 12. 风险
+## 11. 风险
 
 - Windows 无官方 hwstats CPU 指标：SFU 跑 Linux/Docker 取全指标，或降级用成员/发布数 + net/mem。
 - 拉模型要求 MCS→SFU 网络可达；跨 NAT 用薄 sidecar。
