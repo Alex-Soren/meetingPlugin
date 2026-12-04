@@ -2,6 +2,28 @@
 
 约定：时间倒序；每条 `## YYYY-MM-DD[ ~ MM-DD] · 主题`，正文五段——**提交 / 更新 / 新特性 / 遗留 / 验收**。重大变更必须登记（CLAUDE.md 关键约束 7、git 技能 4.1、change-review 完整性检查三点互锁）。
 
+## 2026-12-04 · 会中 UI 全量还原（身份/瓦片/聊天/首页）
+
+**提交**：`8c9af3d`（feat(meeting): 还原会中 UI 与昵称头像体系）。
+
+**更新**：
+- 修复根因：`.tile-grid > div { display: contents }` 要求瓦片 wrapper，`Meeting.tsx` 恢复包装层；移除取最低 simulcast 层的错误统计徽标，顶栏会议号/名称恢复可见。
+- 身份：新增 `sdk/profile.ts` 持久本机 ID + 昵称、`sdk/settings.ts` 入会偏好；加入/创建/预约全员带昵称；入会高级 ID 仅本次生效，不覆盖本机身份；设置支持昵称/ID/复制/重新生成。
+- 后端：`JoinRoomParams.user_name`、`Create/ScheduleRoomParams.creator_name`、`JoinInfo.user_name/max_participants/actual_start`、`RoomInfo.creator_name/hasPassword`；token `SetName` 与 `userId` attributes；`meeting.creator_name` 迁移；新增 `/room/updateRoomAttributes` 会控接口。
+- 会中：顶栏会议号/标题/计时/成员数/宫格-演讲者/画质/连接质量/本机身份徽标；瓦片彩色首字头像、名称条、主持人标签、发言高亮、画中画、名称标签开关；12 人/页分页与演讲者模式。
+- 抽屉/聊天/Dock：成员头像/ID/角色、成员/聊天计数、邀请复制、会控权限、私聊/群聊、彩色头像、时间、未读徽标、localStorage 历史、文件收发（LiveKit `sendFile` + ByteStream）、主持人离开移交与结束确认、重连横幅。
+- 首页：月历 + 按日议程、刷新/前后一天/今天、创建人/密码/时长/已结束态、预约编辑/取消、错误提示。
+- 契约与类型：OpenAPI 与 `schema.d.ts` 重新生成；`api/client.ts` 补 `updateScheduledRoom`、`updateRoomAttributes`、`include_ended`。
+
+**新特性**：
+- 会中身份与昵称端到端可见；彩色首字头像；宫格/演讲者/分页；聊天文件与未读；会控权限；首页月历与预约编辑。
+
+**遗留**：
+- IAB 文件选择器不支持，文件发送自动化未验证；PiP 依赖浏览器能力；真机移动网络/摄像头效果待人工。
+- 头像为纯色首字，不含图片上传/对象存储。
+
+**验收**：ruff/mypy 零错误、pytest 32/32、`npm run build` 通过；浏览器实测两人宫格/演讲者、头像/名称、聊天未读数、会控开关、主持人结束按钮；1280×800 与 390×844 截图检查，无 `undefined` 文本。
+
 ## 2026-12-03 · Phase 4 SFU 池 + 预约会议 + 三端运维物料
 
 **提交**：`90f7a24`（fix(stt): 就绪字幕纪要运行依赖与超时容错）、`9215855`（feat(meeting): 完成 SFU 池调度、预约会议与成员控制）、`5c1c2c0`（feat(deploy): 补齐 STT 镜像、K8s/Prometheus 与 Tauri 壳物料）。
