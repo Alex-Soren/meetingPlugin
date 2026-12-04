@@ -27,6 +27,7 @@
 | [modules/contracts/acceptance.md](modules/contracts/acceptance.md) | 契约验收：导出/生成/传播/无平行类型 |
 | [modules/deploy/design.md](modules/deploy/design.md) | **部署**：本地组件、LiveKit 网络、配置、反代、K8s |
 | [modules/deploy/native-livekit.md](modules/deploy/native-livekit.md) | **原生 LiveKit 与混合部署**：项目内二进制、Windows/Linux 启动、Docker host 网络、多 SFU、排查 |
+| [modules/deploy/offline-bundle.md](modules/deploy/offline-bundle.md) | **离线部署包**：源码、LiveKit 二进制、Docker 镜像打包与目标机安装 |
 | [modules/deploy/acceptance.md](modules/deploy/acceptance.md) | 部署验收：compose/健康/端口/密钥/弹性 |
 
 ## 分阶段验收

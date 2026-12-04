@@ -54,3 +54,7 @@ Docker Desktop 的 UDP 走用户态转发，媒体画质/延迟不如原生进�
 - K8s：LiveKit 已用 `hostNetwork`，媒体路径与原生部署等价。
 
 完整命令、端口、排查见 [native-livekit.md](native-livekit.md)。
+
+## 9. 离线部署
+
+`scripts/build_offline_bundle.py` 把源码、LiveKit 全平台二进制、Docker 镜像（`docker save`）和安装器打成一个目录；目标机用 `install_offline.sh` / `install_offline.ps1` 校验并导入，无需外网。详见 [offline-bundle.md](offline-bundle.md)。

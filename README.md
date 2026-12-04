@@ -65,6 +65,16 @@ powershell -File scripts/run_livekit_native.ps1 -NodeIp 192.168.20.97
 
 完整混合部署、多 SFU、端口与排查见 [docs/modules/deploy/native-livekit.md](docs/modules/deploy/native-livekit.md)。
 
+离线部署可先生成离线包：
+
+```bash
+python scripts/fetch_livekit.py --all
+python scripts/build_offline_bundle.py --app-images
+# 目标机：./install_offline.sh /opt/meetingPlugin
+```
+
+详见 [docs/modules/deploy/offline-bundle.md](docs/modules/deploy/offline-bundle.md)。
+
 Windows 上 `localhost` 可能优先解析到 `::1`，而 Docker Desktop 只转发 IPv4，表现为 Redis/Postgres 连接长时间挂起。配置中后端服务地址统一写 `127.0.0.1`（`config_example.yaml` 已按此设置）。
 
 ## 虚拟背景资源
