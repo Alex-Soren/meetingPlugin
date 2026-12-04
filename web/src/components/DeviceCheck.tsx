@@ -16,6 +16,11 @@ import {
   summarizeAudio,
   summarizeVideo,
 } from '../sdk/devices'
+import {
+  deviceTester,
+  DeviceTestBusyError,
+  DeviceTestCancelledError,
+} from '../sdk/deviceTester'
 import { toOptions, useMediaDevices } from '../sdk/useDevices'
 
 type Status = 'idle' | 'running' | 'ok' | 'error'
@@ -67,8 +72,6 @@ function CameraCheck({ onStatus }: { onStatus: (status: Status) => void }) {
   const [preset, setPreset] = useState('')
   const [info, setInfo] = useState('')
   const videoRef = useRef<HTMLVideoElement>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const runRef = useRef(0)
   const statusRef = useRef<Status>('idle')
   statusRef.current = status
 
@@ -77,9 +80,7 @@ function CameraCheck({ onStatus }: { onStatus: (status: Status) => void }) {
   }, [status, onStatus])
 
   function stop() {
-    runRef.current++
-    streamRef.current?.getTracks().forEach((track) => track.stop())
-    streamRef.current = null
+    deviceTester.stopCamera()
     if (videoRef.current) videoRef.current.srcObject = null
     setInfo('')
     setStatus('idle')
@@ -88,26 +89,26 @@ function CameraCheck({ onStatus }: { onStatus: (status: Status) => void }) {
   async function start() {
     const video = videoRef.current
     if (!video) return
-    const run = ++runRef.current
-    streamRef.current?.getTracks().forEach((track) => track.stop())
     setStatus('running')
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { ...deviceConstraint(deviceId), ...parsePreset(preset) },
+      const stream = await deviceTester.startCamera({
+        ...deviceConstraint(deviceId),
+        ...parsePreset(preset),
       })
-      if (run !== runRef.current) {
-        stream.getTracks().forEach((track) => track.stop())
-        return
-      }
-      streamRef.current = stream
+      if (!deviceTester.isActive('camera')) return
       video.srcObject = stream
       await video.play().catch(() => undefined)
-      if (run !== runRef.current) return
+      if (!deviceTester.isActive('camera')) return
       setInfo(summarizeVideo(stream))
       saveDeviceSettings({ cameraId: deviceId })
       setStatus('ok')
     } catch (err) {
-      if (run !== runRef.current) return
+      if (err instanceof DeviceTestCancelledError) return
+      if (err instanceof DeviceTestBusyError) {
+        setStatus('idle')
+        message.info(err.message)
+        return
+      }
       setStatus('error')
       message.error(`无法启动摄像头：${err instanceof Error ? err.message : String(err)}`)
     }
@@ -123,10 +124,10 @@ function CameraCheck({ onStatus }: { onStatus: (status: Status) => void }) {
 
   useEffect(() => {
     return () => {
-      runRef.current++
-      streamRef.current?.getTracks().forEach((track) => track.stop())
+      deviceTester.stopCamera()
+      onStatus('idle')
     }
-  }, [])
+  }, [onStatus])
 
   return (
     <div className="check-pane">
@@ -184,11 +185,9 @@ function MicCheck({ onStatus }: { onStatus: (status: Status) => void }) {
   const [level, setLevel] = useState(0)
   const [info, setInfo] = useState('')
   const [monitor, setMonitor] = useState(false)
-  const streamRef = useRef<MediaStream | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
   const ctxRef = useRef<AudioContext | null>(null)
   const rafRef = useRef(0)
-  const runRef = useRef(0)
   const statusRef = useRef<Status>('idle')
   statusRef.current = status
 
@@ -207,9 +206,7 @@ function MicCheck({ onStatus }: { onStatus: (status: Status) => void }) {
   }
 
   function stop() {
-    runRef.current++
-    streamRef.current?.getTracks().forEach((track) => track.stop())
-    streamRef.current = null
+    deviceTester.stopMic()
     teardownAnalyser()
     setLevel(0)
     setInfo('')
@@ -218,18 +215,10 @@ function MicCheck({ onStatus }: { onStatus: (status: Status) => void }) {
   }
 
   async function start() {
-    const run = ++runRef.current
-    streamRef.current?.getTracks().forEach((track) => track.stop())
     setStatus('running')
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: deviceConstraint(deviceId),
-      })
-      if (run !== runRef.current) {
-        stream.getTracks().forEach((track) => track.stop())
-        return
-      }
-      streamRef.current = stream
+      const stream = await deviceTester.startMic(deviceId)
+      if (!deviceTester.isActive('mic')) return
       const ctx = new AudioContext()
       ctxRef.current = ctx
       const analyser = ctx.createAnalyser()
@@ -251,7 +240,12 @@ function MicCheck({ onStatus }: { onStatus: (status: Status) => void }) {
       saveDeviceSettings({ micId: deviceId })
       setStatus('ok')
     } catch (err) {
-      if (run !== runRef.current) return
+      if (err instanceof DeviceTestCancelledError) return
+      if (err instanceof DeviceTestBusyError) {
+        setStatus('idle')
+        message.info(err.message)
+        return
+      }
       setStatus('error')
       message.error(`无法启动麦克风：${err instanceof Error ? err.message : String(err)}`)
     }
@@ -289,11 +283,11 @@ function MicCheck({ onStatus }: { onStatus: (status: Status) => void }) {
 
   useEffect(() => {
     return () => {
-      runRef.current++
-      streamRef.current?.getTracks().forEach((track) => track.stop())
+      deviceTester.stopMic()
       teardownAnalyser()
+      onStatus('idle')
     }
-  }, [])
+  }, [onStatus])
 
   const bars = Array.from({ length: 24 }, (_, index) => index / 24)
 
@@ -358,7 +352,6 @@ function MicCheck({ onStatus }: { onStatus: (status: Status) => void }) {
 function SpeakerCheck({ onStatus }: { onStatus: (status: Status) => void }) {
   const { message } = App.useApp()
   const [status, setStatus] = useState<Status>('idle')
-  const ctxRef = useRef<AudioContext | null>(null)
   const timerRef = useRef(0)
 
   useEffect(() => {
@@ -367,16 +360,14 @@ function SpeakerCheck({ onStatus }: { onStatus: (status: Status) => void }) {
 
   function stop() {
     window.clearTimeout(timerRef.current)
-    void ctxRef.current?.close().catch(() => undefined)
-    ctxRef.current = null
+    deviceTester.stopSpeaker()
     setStatus('idle')
   }
 
   function start() {
     stop()
     try {
-      const ctx = new AudioContext()
-      ctxRef.current = ctx
+      const ctx = deviceTester.startSpeaker()
       const oscillator = ctx.createOscillator()
       const gain = ctx.createGain()
       oscillator.type = 'sine'
@@ -392,11 +383,15 @@ function SpeakerCheck({ onStatus }: { onStatus: (status: Status) => void }) {
       oscillator.stop(ctx.currentTime + 1.15)
       setStatus('running')
       timerRef.current = window.setTimeout(() => {
+        deviceTester.stopSpeaker()
         setStatus('ok')
-        void ctx.close().catch(() => undefined)
-        ctxRef.current = null
       }, 1200)
     } catch (err) {
+      if (err instanceof DeviceTestBusyError) {
+        setStatus('idle')
+        message.info(err.message)
+        return
+      }
       setStatus('error')
       message.error(`无法播放测试音：${err instanceof Error ? err.message : String(err)}`)
     }
@@ -405,9 +400,10 @@ function SpeakerCheck({ onStatus }: { onStatus: (status: Status) => void }) {
   useEffect(() => {
     return () => {
       window.clearTimeout(timerRef.current)
-      void ctxRef.current?.close().catch(() => undefined)
+      deviceTester.stopSpeaker()
+      onStatus('idle')
     }
-  }, [])
+  }, [onStatus])
 
   return (
     <div className="check-pane">
@@ -461,6 +457,10 @@ export default function DeviceCheck() {
       <Tabs
         centered
         destroyInactiveTabPane
+        onChange={() => {
+          // 切页先释放上一个测试，避免销毁动画期间新 Pane 启动被 busy 拒绝
+          deviceTester.dispose()
+        }}
         items={[
           {
             key: 'camera',
